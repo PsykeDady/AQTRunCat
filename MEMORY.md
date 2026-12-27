@@ -959,17 +959,21 @@ sample on purpose (hot-plug) — caching not needed.
 ## 9. Tests and validation
 
 2.3.4 on ArchDroid, CPU live (2026-12-27): fresh Ninja Release build, 0
-warnings; CTest **60/60** passed (56.7 s, `-j4`) with `installer` excluded
-(it hangs here: UID mismatch, §11 "ArchDroid"). `backendipc` and
+warnings; CTest **60/60** passed (56.7 s, `-j4`) without `installer`, which
+was run on its own after the `install.sh` fix below: **331 checks, 0
+failures**, 6 min 33 s (each install takes 7-9 s under PRoot: slow, not
+hung; allow more than 400 s). `backendipc` and
 `plasmoidclient` now pass, which confirms the static `/proc/stat` was their
 cause. The 2026-12-26 record below predates the fix.
-`metricgroups` passed in that run but is still intermittent (repeated: 6
-failures of 12, then 3 of 16). Cause: a race in the TEST, not in the
-service. In `childrenFailIndependently`, `probes/ok` has the default 1 s
-interval and is `Pending` while it reruns, just when `probes/slow` hits its
-1 s timeout and the test asserts `ok` Available. A scratch copy with
-`intervalSeconds` 60 on the `probes` group: 0 failures of 16. Fix NOT
-applied to the repo.
+Two fixes, uncommitted, no version bump, not yet run on the main PC:
+- `tests/tst_metricgroups.cpp`: `childrenFailIndependently` was racy (6
+  failures of 12, 3 of 16): at the default 1 s interval `probes/ok` was
+  rerunning (`Pending`) just when `probes/slow` hit its 1 s timeout. The
+  `probes` group now has `intervalSeconds` 60: 16 full runs, 0 failures. The
+  service was not at fault.
+- `install.sh`: `process_uid` uses the owner of `/proc/PID` when this shell's
+  own `/proc/$$/status` UID differs from `$UID` (emulated IDs); elsewhere it
+  still reads `status`.
 
 2.3.4 on ArchDroid (2026-12-26, aarch64, GCC 16.1.1, Qt 6.12.1, Ninja, fresh
 scratch build): the sources did **not compile with Qt 6.12**, unrelated to
@@ -1350,9 +1354,9 @@ SIGTERM handler (`SigCgt` bit 15). Never clean leftovers with `pkill -f`
   permission denied → network, disk I/O and CPU temperature n/a. Memory, swap
   and storage are reported.
 - `/proc/PID/status` shows the Android UID (10281) while `id -u` is the
-  emulated one (1001): `process_uid` in `install.sh` never matches the user,
-  so it does not close running instances or detect plasmashell. NOT fixed;
-  candidate: the owner of `/proc/PID` (`stat -c %u` gives 1001).
+  emulated one (1001); the owner of `/proc/PID` is translated (1001).
+  `install.sh` handles it since 2026-12-27 (`emulated_uids`), so it closes
+  running instances and detects plasmashell here too.
 
 ## 12. Deferred decisions
 

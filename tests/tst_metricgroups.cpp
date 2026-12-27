@@ -284,10 +284,13 @@ private slots:
         QTemporaryDir temporary;
         const QString discovery = temporary.filePath(QStringLiteral("metrics"));
         const QString group = discovery + QStringLiteral("/probes");
+        // One run each: at the default 1 s interval "ok" would be running again
+        // (Pending) just when "slow" reaches its 1 s timeout.
         writeJson(group + QStringLiteral("/metric.json"),
                   QJsonObject{{QStringLiteral("id"), QStringLiteral("probes")}, {QStringLiteral("title"), QStringLiteral("Probes")},
                               {QStringLiteral("source"), QJsonObject{{QStringLiteral("type"), QStringLiteral("group")},
                                                                      {QStringLiteral("executable"), helperPath()},
+                                                                     {QStringLiteral("intervalSeconds"), 60},
                                                                      {QStringLiteral("timeoutSeconds"), 1}}}});
         auto child = [&](const QString &name, const QJsonArray &arguments) {
             writeJson(group + u'/' + name + QStringLiteral("/metric.json"),

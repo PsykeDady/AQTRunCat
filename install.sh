@@ -588,12 +588,28 @@ process_start() {
     printf '%s\n' "${fields[19]}"
 }
 
-process_uid() {
+status_uid() {
     local key value _
     while read -r key value _; do
         [[ $key == Uid: ]] && { printf '%s\n' "$value"; return 0; }
     done < "/proc/$1/status" 2> /dev/null
     return 1
+}
+
+# Under PRoot (e.g. Arch Linux ARM on Android) the user IDs are emulated:
+# /proc/PID/status still has the kernel's, which never match ours, while the
+# owner of /proc/PID is translated. This shell's own status tells which case
+# it is; elsewhere status is preferred (a process that is not dumpable has a
+# /proc/PID owned by root).
+emulated_uids=0
+[[ $(status_uid "$$") == "$UID" ]] || emulated_uids=1
+
+process_uid() {
+    if ((emulated_uids)); then
+        stat -c %u -- "/proc/$1" 2> /dev/null
+    else
+        status_uid "$1"
+    fi
 }
 
 # "PID UID START" for every process running this installation's tray
