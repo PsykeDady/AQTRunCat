@@ -564,7 +564,7 @@ ReloadReport CustomMetricsService::reload(bool finalAttempt)
     }
     for (const Source &old : std::as_const(m_sources)) {
         if (before.contains(old.id))
-            report.removed.append({old.id, reportName(old), {}});
+            report.removed.append(ReloadEntry{old.id, reportName(old), {}});
     }
 
     QSet<QString> outOfRangeBefore;

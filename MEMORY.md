@@ -52,6 +52,12 @@
 > - Never run the real `claude` (or `codex`) in tests: fake scripts first
 >   in PATH; the user's account and ~/.claude.json are real data.
 >
+> - Second machine (2026-12-26): the user's Android tablet, Arch Linux ARM
+>   under PRoot (ArchDroid, checkout `../ArchDroid`, i.e.
+>   `~/Sviluppo/ArchDroid`; here the repo is `~/Sviluppo/AQtRunCat`). Its
+>   limits and expected test failures: §9 and §11 "ArchDroid". Development
+>   continues on the main PC.
+>
 > Last verified (2.3.4, 2026-11-06): see §9.
 
 ---
@@ -952,6 +958,39 @@ sample on purpose (hot-plug) — caching not needed.
 
 ## 9. Tests and validation
 
+2.3.4 on ArchDroid, CPU live (2026-12-27): fresh Ninja Release build, 0
+warnings; CTest **60/60** passed (56.7 s, `-j4`) with `installer` excluded
+(it hangs here: UID mismatch, §11 "ArchDroid"). `backendipc` and
+`plasmoidclient` now pass, which confirms the static `/proc/stat` was their
+cause. The 2026-12-26 record below predates the fix.
+`metricgroups` passed in that run but is still intermittent (repeated: 6
+failures of 12, then 3 of 16). Cause: a race in the TEST, not in the
+service. In `childrenFailIndependently`, `probes/ok` has the default 1 s
+interval and is `Pending` while it reruns, just when `probes/slow` hits its
+1 s timeout and the test asserts `ok` Available. A scratch copy with
+`intervalSeconds` 60 on the `probes` group: 0 failures of 16. Fix NOT
+applied to the repo.
+
+2.3.4 on ArchDroid (2026-12-26, aarch64, GCC 16.1.1, Qt 6.12.1, Ninja, fresh
+scratch build): the sources did **not compile with Qt 6.12**, unrelated to
+the hardware: `report.removed.append({old.id, reportName(old), {}})` in
+`src/app/custommetricsservice.cpp` was ambiguous (`ReloadEntry` or
+`QList<ReloadEntry>`). Fixed with an explicit `ReloadEntry{...}` (one line,
+uncommitted, no version bump); prefer the explicit type in
+`QList::append({..., {}})`. Build then complete, 0 warnings. CTest: 57 of 61
+passed. The others:
+- `backendipc`, `plasmoidclient`: assertions that need a CPU percentage
+  (static `/proc/stat`, §11 "ArchDroid").
+- `metricgroups`: intermittent (alone 3 passes, 2 failures):
+  `childrenFailIndependently` finds `probes/ok` Pending after it had been
+  Available. Cause found on 2026-12-27, see above.
+- `installer`: hangs, stopped by hand after 14 minutes; 18 FAIL lines, all on
+  running-instance/plasmashell handling, then it waits for an instance that
+  `install.sh` never closes. Probable cause: the UID mismatch in §11
+  "ArchDroid".
+Not run: the fix on the main PC (rebuild and full CTest there), the tray in
+the tablet's real Plasma session.
+
 2.3.4 (2026-11-06, automatic /usage refresh): fresh Ninja Release build in
 the session scratchpad (the repo's `build/` is stale), 0 warnings; CTest
 **61/61** passed (83.7 s, `-j4`), including the new `claudeusagerefresh`,
@@ -1299,6 +1338,21 @@ SIGTERM handler (`SigCgt` bit 15). Never clean leftovers with `pkill -f`
     container-tested or left for manual checks.
 
 ---
+
+### ArchDroid (Android tablet, PRoot; verified 2026-12-27)
+
+- `/proc/stat` and `/proc/uptime` are LIVE since ArchDroid commit 026555f
+  (`CpuStat.java`, rewritten every second from the cpuidle counters): CPU
+  usage and uptime work. All busy time is reported as user time; offline
+  cores are omitted. They were static fake files until 2026-12-26. Do not
+  add a cpuidle fallback here.
+- `/proc/net/dev`, `/proc/diskstats`, `/sys/class/{net,thermal,hwmon}`:
+  permission denied → network, disk I/O and CPU temperature n/a. Memory, swap
+  and storage are reported.
+- `/proc/PID/status` shows the Android UID (10281) while `id -u` is the
+  emulated one (1001): `process_uid` in `install.sh` never matches the user,
+  so it does not close running instances or detect plasmashell. NOT fixed;
+  candidate: the owner of `/proc/PID` (`stat -c %u` gives 1001).
 
 ## 12. Deferred decisions
 
