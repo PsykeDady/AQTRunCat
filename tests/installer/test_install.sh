@@ -42,6 +42,19 @@ echo "\$@" >> "$work/sudo-calls"
 exit 1
 EOF
 chmod +x "$work/fakebin/sudo"
+# run_on_pty COMMAND: a pseudo-terminal fed from stdin, through script(1) or,
+# where it is not installed (Fedora packages it separately), Python.
+cat > "$work/run_on_pty" <<'EOF_PTY'
+#!/bin/sh
+command -v script > /dev/null && exec script -qec "$1" /dev/null
+exec python3 -c 'import os, pty, sys
+sys.exit(os.waitstatus_to_exitcode(pty.spawn(["/bin/sh", "-c", sys.argv[1]])))' "$1"
+EOF_PTY
+chmod +x "$work/run_on_pty"
+have_pty=true
+command -v script > /dev/null || command -v python3 > /dev/null || have_pty=false
+$have_pty || printf 'SKIP: neither script nor python3: the terminal questions are not tested\n'
+
 # Plasma tools: the installer never edits panels, and restarts plasmashell
 # only when asked to (opt-in, after a widget update). Every run below looks
 # for a fake plasmashell (AQTRUNCAT_PLASMASHELL_NAME) and finds these fakes
@@ -257,14 +270,14 @@ check "another version is reported" grep -qF "is AQTRunCat 0.9.0, these sources 
 check "without a terminal the new version is built" grep -qF "building the new version $source_version" <<< "$out"
 check "building anew does not reuse the old build" grep -qF "Building the new version instead of reusing" <<< "$out"
 check "the old build is never installed without asking" test ! -e "$work/home/.local/bin/aqtruncat"
-if command -v script > /dev/null; then
+if $have_pty; then
     tty_out=$(printf 'y\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
-        script -qec "bash '$installer' --local --no-build --build-dir='$old_build' -na" /dev/null 2>&1)
+        "$work/run_on_pty" "bash '$installer' --local --no-build --build-dir='$old_build' -na" 2>&1)
     check "the question names both versions" grep -qF "Install the previous version 0.9.0 (y) or build the new version $source_version (N)? [y/N]" <<< "$tty_out"
     check "y reuses the previous build without compiling" grep -qF "nothing is compiled" <<< "$tty_out"
     check "y skips the up-to-date check" lacks "is not up to date" "$tty_out"
     tty_out=$(printf '\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
-        script -qec "bash '$installer' --local --no-build --build-dir='$old_build' -na" /dev/null 2>&1)
+        "$work/run_on_pty" "bash '$installer' --local --no-build --build-dir='$old_build' -na" 2>&1)
     check "Enter (N) builds the new version" grep -qF "Building the new version instead of reusing" <<< "$tty_out"
 fi
 rm -rf "$cache_build" "$old_build"
@@ -720,7 +733,7 @@ chmod +x "$work/sudobin/sudo"
 sudo_install() { # sudo_install [INPUT]
     local command="env -i PATH='$work/sudobin:/usr/local/bin:/usr/bin:/bin' HOME='$work/home' TMPDIR='$work' AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 bash '$installer' --prefix='$locked' --build-dir='$build_dir' -na"
     if (($#)); then
-        out=$(printf '%s' "$1" | script -qec "$command" /dev/null 2>&1); rc=$?
+        out=$(printf '%s' "$1" | "$work/run_on_pty" "$command" 2>&1); rc=$?
     else
         out=$(bash -c "$command" < /dev/null 2>&1); rc=$?
     fi
@@ -734,6 +747,7 @@ check "without a terminal there is no question" test "$(grep -c 'y/N' <<< "$out"
 check "the kept build and --no-build are suggested" grep -qF "run the installer again with --no-build" <<< "$out"
 check "nothing installed after refused sudo" test ! -e "$locked/bin/aqtruncat"
 
+if $have_pty; then
 rm -f "$work/sudo-v-count"
 sudo_install $'n\n'
 check "on a terminal the user is asked" grep -qF "Retry installing the build? [y/N]" <<< "$out"
@@ -748,6 +762,7 @@ check "y: sudo was tried twice" test "$(cat "$work/sudo-v-count")" -eq 2
 check "y: asked exactly once" test "$(grep -c 'Retry installing the build' <<< "$out")" -eq 1
 check "y: the binary is installed" test -x "$locked/bin/aqtruncat"
 check "y: nothing was rebuilt" test "$(grep -c 'Configuring and building' <<< "$out")" -eq 0
+fi
 echo 0 > "$work/sudo-v-fails"
 env -i PATH="$work/sudobin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
     bash "$installer" --prefix="$locked" -U < /dev/null > /dev/null 2>&1

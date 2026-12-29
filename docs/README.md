@@ -1,6 +1,6 @@
 # AQTRunCat Documentation
 
-Technical documentation of AQTRunCat **2.3.2**, by topic. Users start with
+Technical documentation of AQTRunCat **2.3.5**, by topic. Users start with
 the main [README](../README.md); the v2 roadmap is
 [requirements.md](../requirements.md). The topic documents are design and
 validation records written in Italian; [feature-reference.md](feature-reference.md)
@@ -42,6 +42,7 @@ service, client), `aqtruncat_desktop` (Widgets UI). Details: `MEMORY.md` §3.
 | System metrics (CPU, memory, swap, network, storage, disk I/O) | [system-metrics.md](system-metrics.md) |
 | Uptime, GPU, FPS, package/Flatpak updates, kernel, distribution | [additional-built-in-metrics.md](additional-built-in-metrics.md) |
 | Temperatura CPU nativa, selezione hwmon e fallback thermal zone | [cpu-temperature.md](cpu-temperature.md) |
+| Dependency Advisor (`aqtruncatctl --missing-deps`, declared Custom Metric dependencies) | [dependency-advisor.md](dependency-advisor.md) |
 | Dashboard | [dashboard.md](dashboard.md) |
 | Settings, autostart, desktop integration | [settings-and-desktop-integration.md](settings-and-desktop-integration.md) |
 | Custom Metrics: RunCat Neo-compatible snapshots | [custom-metrics.md](custom-metrics.md) |
@@ -102,3 +103,6 @@ Commit messages, code comments and the documents themselves refer to the
 | v2F3.0 phase initialization | 2.3.0 | requirements.md |
 | v2F3.1 Arch updates via `checkupdates` | 2.3.1 | additional-built-in-metrics.md §19 |
 | v2F3.2 CPU temperature sensors | 2.3.2 | cpu-temperature.md |
+| v2F3.3 Dependency Advisor | 2.3.3 | dependency-advisor.md |
+| v2F3.4 automatic usage refresh | 2.3.4 | integration-claude-code.md §A.15, integration-codex.md §13 |
+| ArchDroid/PRoot compatibility, Dependency Advisor corrections | 2.3.5 | requirements.md, dependency-advisor.md §4 |

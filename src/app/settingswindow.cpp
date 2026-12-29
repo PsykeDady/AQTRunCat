@@ -193,6 +193,7 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
     m_dependencyReport = new QLabel(tr("Checks are read-only and do not install software."), dependenciesBox);
     m_dependencyReport->setObjectName(QStringLiteral("dependencyReport"));
     m_dependencyReport->setWordWrap(true);
+    m_dependencyReport->setTextFormat(Qt::PlainText); // it quotes metric files
     m_dependencyReport->setTextInteractionFlags(Qt::TextSelectableByMouse);
     dependenciesLayout->addWidget(m_dependencyReport);
     connect(m_checkDependencies, &QPushButton::clicked, this, [this] {

@@ -6,10 +6,9 @@ nothing below the 2.0.0 baseline is implemented until its section says so.
 - **2.0.0** is the consolidation baseline: the complete 1.x application
   (M0–M9, then F1–F7) released as one version, without new runtime
   functionality.
-- **v2F1** (Custom Metrics v3), **v2F2** (Standalone Settings), and v2F3
-  checkpoints 2.3.0–2.3.2 and 2.3.4 are complete. 2.3.3 Dependency Advisor
-  is in the code (commit 1d524bb) without its completion record yet.
-  Current release: 2.3.4.
+- **v2F1** (Custom Metrics v3), **v2F2** (Standalone Settings) and **v2F3**
+  (Dependency Advisor & Hardware Monitoring, 2.3.0–2.3.5) are complete.
+  Current release: 2.3.5.
 
 The behaviour shipped in 2.0.0 is documented in [README.md](README.md) and in
 the topic documents indexed by [docs/README.md](docs/README.md); the
@@ -19,7 +18,7 @@ normative summaries of the 1.x features are in
     2.0.0  Consolidation baseline (1.x complete)            COMPLETE
     v2F1   Custom Metrics v3 + Rickroll runner  2.1.x       COMPLETE (2.1.7)
     v2F2   Standalone Settings                   2.2.0       COMPLETE
-    v2F3   Dependency Advisor & Hardware Monitoring 2.3.x    CURRENT (2.3.4)
+    v2F3   Dependency Advisor & Hardware Monitoring 2.3.x    COMPLETE (2.3.5)
 
 2.1.8 recursive Custom Metrics discovery, allowing complete repositories to
 be cloned inside the metrics directory, was completed after v2F1.
@@ -412,14 +411,15 @@ configuration separately.
 
 ## v2F3 — Dependency Advisor & Hardware Monitoring
 
-Status: IN PROGRESS. Checkpoints 2.3.0–2.3.2 and 2.3.4 are complete; 2.3.3
-is in the code without its record. Version family **2.3.x**.
+Status: COMPLETE (2.3.5; the 2.3.3 record was closed on 2026-12-29).
+Version family **2.3.x**.
 
     2.3.0  Phase Initialization
     2.3.1  Arch Updates via checkupdates
     2.3.2  CPU Temperature Sensors                         COMPLETE
-    2.3.3  Dependency Advisor                              IN CODE, RECORD PENDING
+    2.3.3  Dependency Advisor                              COMPLETE
     2.3.4  Automatic usage refresh (Claude Code /usage)    COMPLETE
+    2.3.5  ArchDroid/PRoot compatibility, maintenance      COMPLETE
 
 ### 2.3.0 — Phase Initialization
 
@@ -475,11 +475,10 @@ sampling, backend lifecycle, and dependencies are unchanged.
 
 ### 2.3.3 — Dependency Advisor
 
-Status: implemented in the code by commit 1d524bb (version 2.3.3:
+Status: COMPLETE. Implemented by commit 1d524bb (version 2.3.3:
 `src/dependencies/dependencyadvisor.*`, `aqtruncatctl --missing-deps`,
-Settings, `install.sh`, `tst_dependencyadvisor`). Its completion record
-(verification against the requirements below, topic document, MEMORY) has
-not been written yet; until then this section is the specification.
+Settings, `install.sh`, `tst_dependencyadvisor`); verified against the
+requirements below, corrected and documented on 2026-12-29, released in 2.3.5. Record: [docs/dependency-advisor.md](docs/dependency-advisor.md).
 
 Detect required, optional, missing, available and unsupported dependencies.
 
@@ -562,6 +561,16 @@ the F2 adapter reads. Records: `docs/integration-claude-code.md` §A.15,
   `AQTRUNCAT_REFRESH=manual`; the Claude and Codex adapters then fetch at
   once (at most every 30 s).
 - No API/schema change; the Plasmoid has no checkbox for it (Settings/CLI).
+
+### 2.3.5 — ArchDroid/PRoot compatibility and maintenance
+
+Status: COMPLETE (2.3.5, 2026-12-29). No new feature, no API/schema change.
+
+- Builds with Qt 6.12; `install.sh` recognises running instances under PRoot,
+  where user IDs are emulated (Arch Linux ARM on Android, ArchDroid).
+- Dependency Advisor corrections (`docs/dependency-advisor.md` §4).
+- Tests: `metricgroups` and `claudeusagerefresh` no longer racy; the installer
+  terminal tests work without script(1).
 
 
 ## General Principles

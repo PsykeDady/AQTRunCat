@@ -1,15 +1,18 @@
-# MEMORY.md — AQTRunCat maintainer notes (2.3.4)
+# MEMORY.md — AQTRunCat maintainer notes (2.3.5)
 
 > Audience: an AI agent or developer maintaining AQTRunCat without access to
 > earlier conversations. Precedence when sources disagree: **actual
 > code/tests > this file (frozen decisions §5) > docs/ > commit messages**.
 >
-> **State (2026-11-06): AQTRunCat 2.3.4** (automatic Claude Code `/usage`
+> **State (2026-12-29): AQTRunCat 2.3.5** (maintenance: ArchDroid/PRoot, Qt
+> 6.12, Advisor corrections; the 2.3.4 tag predates them and does not build
+> with Qt 6.12). Next, decided by the user: 3.0.0, a GNOME Shell extension in
+> this repo with exactly the Plasmoid's information, installed by `install.sh`
+> when GNOME is detected. Before it: 2.3.4 (automatic Claude Code `/usage`
 > refresh, §13b), worked on `main` (only local branch on 2026-11-06). Commit
-> 1d524bb "chiusura 2.3.2" already carried the 2.3.3 **Dependency Advisor**
-> code (`src/dependencies/`, `aqtruncatctl --missing-deps`) and the 2.3.3
-> bump without updating requirements/MEMORY/docs: its record is still to be
-> written (requirements.md 2.3.3 "IN CODE, RECORD PENDING"). Earlier state
+> 1d524bb "chiusura 2.3.2" also carried the 2.3.3 **Dependency Advisor**;
+> it was verified, corrected and documented on 2026-12-29 (§13b), so
+> **v2F3 is complete**. Earlier state
 > (2026-10-28): 2.3.2 on branch `feature/v2/f3.1` — the user
 > commits (v2F1: 2.1.1 = 385ceb1, 2.1.2 = 0a72597, 2.1.3 = 613bdbe, 2.1.4 =
 > f3440d6, 2.1.5 = f00da7e, 2.1.6 = ddbe06d + 07ccd3f). **v2F1 — Custom
@@ -20,8 +23,7 @@
 > `docs/feature-reference.md`, topic documents indexed by `docs/README.md`).
 > `requirements.md` is the **v2 roadmap**: v2F1 complete through 2.1.7,
 > recursive discovery shipped in 2.1.8; v2F2 Standalone Settings (2.2.0)
-> COMPLETE; v2F3 checkpoints 2.3.0–2.3.2 and 2.3.4 complete, 2.3.3 in code
-> with record pending. 2.3.0 was initialization only, with no functionality.
+> COMPLETE; v2F3 COMPLETE (2.3.0–2.3.5). 2.3.0 was initialization only, with no functionality.
 >
 > The user owns every Git write (branches, commits, merges, tags); read-only
 > Git only. Reports to the user in Italian; code, comments and
@@ -58,7 +60,7 @@
 >   limits and expected test failures: §9 and §11 "ArchDroid". Development
 >   continues on the main PC.
 >
-> Last verified (2.3.4, 2026-11-06): see §9.
+> Last verified (2.3.5, 2026-12-29): see §9.
 
 ---
 
@@ -123,7 +125,7 @@
 ## 1. Project identity
 
 - Name **AQTRunCat**, tagline **"A Cute Run Cat for Linux"**, executable
-  **`aqtruncat`**, version **2.3.4** (CMake `PROJECT_VERSION`). History:
+  **`aqtruncat`**, version **2.3.5** (CMake `PROJECT_VERSION`). History:
   1.0.0 = M0–M9; F<n> raised the minor and its sub-features the patch (1.4.2
   = F4.2, 1.5.6 = F5.1–F5.6, 1.6.3 = F6.1–F6.3, 1.7.4 = F7.1–F7.4); 2.0.0 =
   consolidation of 1.7.4. v2 rule (requirements.md "Versioning"): v2F<n>
@@ -137,7 +139,8 @@
   CMAKE_PROJECT_VERSION) with the sources and asks "Install the previous
   version X (y) or build the new version Y (N)? [y/N]" (N default, also
   without a terminal).
-- The local source checkout is `~/Codici/bash/AQTRunCat`, matching the GitHub
+- The local source checkout is `~/Sviluppo/AQTRunCat` on the main PC (observed
+  2026-12-29; earlier `~/Codici/bash/AQTRunCat`), matching the GitHub
   project name. It was previously named `AQTCatRun`; that old local name is
   obsolete and must not be used in commands, examples or maintenance notes.
 - Goal: bring the RunCat Neo (macOS) experience to Linux — an animated tray
@@ -194,8 +197,9 @@ F7 COMPLETE   Built-in runners Walking Goose (walkinggoose), Party Parrot (party
 2.3.0 DONE    v2F3 phase initialization; version/docs/roadmap only, no new functionality
 2.3.1 DONE    v2F3.1 Arch updates via checkupdates
 2.3.2 DONE    v2F3.2 native CPU temperature metric (`cpu.temperature`); follow-up display prefs use API schema 9
-2.3.3 CODE    Dependency Advisor (commit 1d524bb); completion record/docs not written yet
+2.3.3 DONE    v2F3.3 Dependency Advisor (commit 1d524bb; verified/corrected 2026-12-29, docs/dependency-advisor.md)
 2.3.4 DONE    automatic Claude Code /usage refresh (opt-in), --refresh-minutes for Claude/Codex, AQTRUNCAT_REFRESH=manual on clicks
+2.3.5 DONE    maintenance: ArchDroid/PRoot, Qt 6.12, Dependency Advisor corrections, test fixes
 ```
 
 v2 roadmap summary (requirements.md is authoritative; revised 2026-10-28):
@@ -213,10 +217,8 @@ v2 roadmap summary (requirements.md is authoritative; revised 2026-10-28):
   Backend activation/lifetime are unchanged. Autostart label names the Qt
   Tray Plugin; key/value and XDG behavior are unchanged.
 - **v2F3 Dependency Advisor & Hardware Monitoring**: 2.3.0 initialization,
-  2.3.1 `checkupdates`, 2.3.2 CPU temperature and 2.3.4 automatic usage
-  refresh are complete; 2.3.3 Dependency Advisor is in the code (1d524bb)
-  but its record (requirements check, topic doc, MEMORY) is pending — ask
-  the user before writing it.
+  2.3.1 `checkupdates`, 2.3.2 CPU temperature, 2.3.3 Dependency Advisor and
+  2.3.4 automatic usage refresh: complete.
 
 - Build: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
   Clean build: **0 warnings** (`-Wall -Wextra -Wpedantic` on all targets).
@@ -958,6 +960,19 @@ sample on purpose (hot-plug) — caching not needed.
 
 ## 9. Tests and validation
 
+2.3.5, with the 2.3.3 closure (2026-12-29, main PC: Fedora 45 GNOME Shell 51
+Wayland, GCC 16.2.1, Qt 6.12.1): fresh Ninja Release build in the scratchpad,
+0 warnings; CTest **58/58** passed (57 with `-j4` in 31 s, `installer` 50 s).
+Not registered here: `plasmoidlogic`, `plasmoidclient` (no qmltestrunner / Qt
+Qml). shellcheck not installed: `test_install.sh` checked with `bash -n` only.
+Two test-only defects fixed:
+- `claudeusagerefresh` `aRunThatHangsIsStoppedWithItsChildren` was racy: QTRY
+  evaluates its condition repeatedly, and the killed child goes Z → X → gone.
+  Conditions on /proc must stay true through all three. 160 runs, 0 failures.
+- `installer`: script(1) is a separate package on Fedora 45
+  (`util-linux-script`); the terminal tests now fall back to python3.
+A `ctest … | tail` exits 0 on failures: use `set -o pipefail`.
+
 2.3.4 on ArchDroid, CPU live (2026-12-27): fresh Ninja Release build, 0
 warnings; CTest **60/60** passed (56.7 s, `-j4`) without `installer`, which
 was run on its own after the `install.sh` fix below: **331 checks, 0
@@ -965,7 +980,7 @@ failures**, 6 min 33 s (each install takes 7-9 s under PRoot: slow, not
 hung; allow more than 400 s). `backendipc` and
 `plasmoidclient` now pass, which confirms the static `/proc/stat` was their
 cause. The 2026-12-26 record below predates the fix.
-Two fixes, uncommitted, no version bump, not yet run on the main PC:
+Two fixes (commit 55a8c2d, no version bump; run on the main PC 2026-12-29):
 - `tests/tst_metricgroups.cpp`: `childrenFailIndependently` was racy (6
   failures of 12, 3 of 16): at the default 1 s interval `probes/ok` was
   rerunning (`Pending`) just when `probes/slow` hit its 1 s timeout. The
@@ -980,7 +995,7 @@ scratch build): the sources did **not compile with Qt 6.12**, unrelated to
 the hardware: `report.removed.append({old.id, reportName(old), {}})` in
 `src/app/custommetricsservice.cpp` was ambiguous (`ReloadEntry` or
 `QList<ReloadEntry>`). Fixed with an explicit `ReloadEntry{...}` (one line,
-uncommitted, no version bump); prefer the explicit type in
+commit 313bd7c, no version bump); prefer the explicit type in
 `QList::append({..., {}})`. Build then complete, 0 warnings. CTest: 57 of 61
 passed. The others:
 - `backendipc`, `plasmoidclient`: assertions that need a CPU percentage
@@ -1801,6 +1816,20 @@ time" refers to the state when the feature was finished.
 ---
 
 ## 13b. v2 history (2.1.0 onwards)
+
+### v2F3.3 — Dependency Advisor (2.3.3; closed 2026-12-29)
+
+- Record: `docs/dependency-advisor.md`. One model
+  (`src/dependencies/dependencyadvisor.*`) for `aqtruncatctl --missing-deps`,
+  Settings and the end of `install.sh`; read-only, offline, no backend.
+- Corrected at closure (released in 2.3.5): discovery now mirrors
+  `scanDiscoveryDirectory` in `custommetricsservice.cpp` (it reported children
+  of disabled groups and contents of non-group packages, and missed
+  standalone `*.json`): change both together. Names from metric files are
+  restricted to package-like names before entering a suggested command;
+  report text is sanitised and plain in Settings.
+- Not verified on real systems: Arch/Debian package names, a Plasma session,
+  the Settings button.
 
 ### 2.3.4 — Automatic Claude Code usage refresh (2026-11-06)
 

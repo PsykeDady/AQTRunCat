@@ -1,4 +1,4 @@
-.TH AQTRUNCAT 1 "2026-11-06" "AQTRunCat 2.3.4" "User Commands"
+.TH AQTRUNCAT 1 "2026-12-29" "AQTRunCat 2.3.5" "User Commands"
 .SH NAME
 aqtruncat \- A Cute Run Cat for Linux: CPU\-driven tray runner with system metrics
 .SH SYNOPSIS
@@ -72,6 +72,10 @@ session ends; the tray is one of its clients.
 .B aqtruncatctl
 reads and controls the same backend (see
 .BR "aqtruncatctl \-\-help" ).
+.B aqtruncatctl \-\-missing\-deps
+lists the missing optional software for the enabled features, with the
+install command when it is known; it works offline, without the backend, and
+never installs anything.
 The D\-Bus API is
 .B io.github.psykedady.AQTRunCat1
 on the session bus.

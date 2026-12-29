@@ -12,9 +12,16 @@ affiliated with RunCat Neo. It uses the
 standard StatusNotifierItem tray, so it needs no desktop-specific components;
 the primary target is KDE Plasma 6 on Wayland.
 
-**Version 2.3.2** adds native CPU temperature monitoring from identified Linux
-hardware sensors. Arch package update checks use `checkupdates` from
-`pacman-contrib` and cover official repositories, not AUR.
+> **This project is 90% vibecoded and 100% PsykeDady.** Ideas and direction are
+> human; most of the code was written with the support of AI tools.
+
+**Version 2.3.5** is a maintenance release about compatibility with
+**ArchDroid** (Arch Linux ARM on Android under **PRoot**): AQTRunCat builds
+with Qt 6.12, and the installer recognises running instances when PRoot
+emulates the user IDs. Under PRoot, Android does not allow reading network,
+disk activity and CPU temperature, so those metrics are unavailable; CPU,
+memory, swap, storage and uptime work (CPU and uptime need a recent
+ArchDroid). The Dependency Advisor was also corrected.
 
 ![Runner and Metrics Bar in the Plasma tray](docs/metrics-bar/metrics-bar-basic.png)
 
@@ -59,6 +66,7 @@ hardware sensors. Arch package update checks use `checkupdates` from
 | Arch Linux | supported: package (PKGBUILD) or installer; build, tests and desktop validated |
 | Fedora 44 | supported: RPM or installer; build, tests and package validated |
 | Debian 13, Ubuntu 26.04 LTS | supported: `.deb` or installer; build, tests and package validated |
+| ArchDroid (Arch Linux ARM on Android, PRoot) | compatible since 2.3.5 with fewer metrics; build, tests and installer validated, tray in the tablet's Plasma session not verified |
 | Ubuntu 24.04 LTS | **not supported** (Qt 6.4, see below) |
 
 Desktops: KDE Plasma 6 Wayland is the reference. Other trays implementing
@@ -233,6 +241,12 @@ aqtruncatctl integration enable codex
 aqtruncatctl custom reload                   # re-read the Custom Metrics files
 aqtruncatctl custom refresh ~/.local/share/AQTRunCat/metrics/dice/metric.json  # sample now
 ```
+
+`aqtruncatctl --missing-deps` (also Settings › Dependency Advisor) lists the
+optional software that your enabled features need and do not find, with the
+install command when it is known. It works offline and never installs
+anything; a Custom Metric can declare its own needs, see
+[docs/dependency-advisor.md](docs/dependency-advisor.md).
 
 Exit status: 0 success, 1 backend failure, 2 invalid command line, 3 backend
 unavailable, 4 request rejected. The D-Bus API

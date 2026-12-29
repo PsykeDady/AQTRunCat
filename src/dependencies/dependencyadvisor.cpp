@@ -18,7 +18,6 @@
 #include <QSet>
 #include <QRegularExpression>
 
-#include <algorithm>
 #include <utility>
 
 namespace aqtruncat::dependencies {
@@ -174,6 +173,47 @@ bool libraryFileExists(const QString &name)
     return false;
 }
 
+// Names from metric files (possibly a cloned repository) end up in a command
+// the user may copy into a shell: plain package-like names only.
+bool safeName(const QString &name)
+{
+    static const QRegularExpression safe(QRegularExpression::anchoredPattern(
+        QStringLiteral("[A-Za-z0-9][A-Za-z0-9.+_-]{0,127}")));
+    return safe.match(name).hasMatch();
+}
+
+// One line of bounded text without control characters.
+QString displayText(const QString &text)
+{
+    QString line = text.simplified();
+    line.removeIf([](QChar c) { return c.category() == QChar::Other_Control || c.category() == QChar::Other_Format; });
+    return line.left(200);
+}
+
+// The configurations the Custom Metrics service discovers: a directory with a
+// metric.json is a package and ends the search (scanMetricFile() expands
+// groups); any other directory is a container whose *.json files count.
+void discoverMetricFiles(const QString &path, bool root, QSet<QString> &visited, QStringList &files)
+{
+    const QFileInfo info(path);
+    const QString canonical = info.canonicalFilePath();
+    if (!info.isDir() || canonical.isEmpty() || visited.contains(canonical))
+        return;
+    visited.insert(canonical);
+    const QDir directory(info.absoluteFilePath());
+    const QString package = directory.absoluteFilePath(QStringLiteral("metric.json"));
+    if (!root && QFileInfo(package).isFile()) {
+        files.append(package);
+        return;
+    }
+    const QStringList standalone = directory.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name | QDir::IgnoreCase);
+    for (const QString &file : standalone)
+        files.append(directory.absoluteFilePath(file));
+    const QStringList children = directory.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase);
+    for (const QString &child : children)
+        discoverMetricFiles(directory.absoluteFilePath(child), false, visited, files);
+}
+
 void scanMetricFile(const QString &filePath, const QString &path, const QString &distro,
                     QVector<DependencyFinding> &out, QSet<QString> &visited,
                     bool inheritedEnabled = true, QJsonArray inheritedDependencies = {}, int depth = 0)
@@ -197,16 +237,15 @@ void scanMetricFile(const QString &filePath, const QString &path, const QString 
         for (const QJsonValue &entry : dependencies) {
             const QJsonObject dependency = entry.toObject();
             const QString name = dependency.value(QStringLiteral("executable")).toString().trimmed();
-            if (name.isEmpty() || name.contains(u'/'))
+            if (!safeName(name))
                 continue;
             if (!executable(name, path).isEmpty())
                 continue;
-            const QString feature = dependency.value(QStringLiteral("feature")).toString(
-                object.value(QStringLiteral("title")).toString(QStringLiteral("Custom Metric")));
+            const QString feature = displayText(dependency.value(QStringLiteral("feature")).toString(
+                object.value(QStringLiteral("title")).toString(QStringLiteral("Custom Metric"))));
             const QJsonObject packages = dependency.value(QStringLiteral("packages")).toObject();
             QString package = packages.value(distro).toString(name);
-            static const QRegularExpression safePackage(QStringLiteral("^[A-Za-z0-9.+_-]{1,128}$"));
-            if (!safePackage.match(package).hasMatch())
+            if (!safeName(package))
                 package = name;
             const QString install = (name == QLatin1String("codex") || name == QLatin1String("claude"))
                 ? hint(name, distro).command : packageInstallCommand(package, distro);
@@ -349,19 +388,11 @@ QVector<DependencyFinding> missing(const AuditOptions &options)
 
     const QString metricRoot = options.dataDirectory + QStringLiteral("/metrics");
     QStringList metricFiles;
-    QDirIterator it(metricRoot, {QStringLiteral("metric.json")}, QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext())
-        metricFiles.append(it.next());
-    std::sort(metricFiles.begin(), metricFiles.end(), [](const QString &a, const QString &b) {
-        return a.count(u'/') < b.count(u'/');
-    });
+    QSet<QString> directories;
+    discoverMetricFiles(metricRoot, true, directories, metricFiles);
     QSet<QString> visited;
-    for (const QString &file : std::as_const(metricFiles)) {
-        const QString canonical = QFileInfo(file).canonicalFilePath();
-        if (canonical.isEmpty() || visited.contains(canonical))
-            continue;
+    for (const QString &file : std::as_const(metricFiles))
         scanMetricFile(file, options.path, distro, out, visited);
-    }
     for (const QString &file : options.customMetricFiles)
         scanMetricFile(file, options.path, distro, out, visited);
 

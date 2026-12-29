@@ -357,9 +357,14 @@ private slots:
         const QByteArray child = readAll(f.temporary.filePath(QStringLiteral("child.pid"))).trimmed();
         QVERIFY(!child.isEmpty());
         // The "sleep 30" it started is gone too (or only a zombie being reaped).
-        QTRY_VERIFY(!QFileInfo::exists(QStringLiteral("/proc/") + QString::fromLatin1(child))
-                    || readAll(QStringLiteral("/proc/") + QString::fromLatin1(child) + QStringLiteral("/stat"))
-                           .contains(") Z "));
+        // QTRY evaluates this several times: it must stay true from zombie (Z)
+        // through dead (X) to no longer in /proc.
+        QByteArray stat;
+        const auto gone = [&] {
+            stat = readAll(QStringLiteral("/proc/") + QString::fromLatin1(child) + QStringLiteral("/stat"));
+            return stat.isEmpty() || stat.contains(") Z ") || stat.contains(") X ");
+        };
+        QTRY_VERIFY2(gone(), stat.constData());
     }
 
     void stateIsPrivateAndBoundToTheClaudeDirectory()

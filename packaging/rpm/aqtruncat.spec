@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        2.3.4
+Version:        2.3.5
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -69,6 +69,13 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 2.3.5-1
+- Compatibility with ArchDroid (Arch Linux ARM on Android under PRoot): the
+  installer recognises running instances when user IDs are emulated.
+- Build with Qt 6.12.
+- Dependency Advisor: follow the Custom Metrics discovery rules and accept
+  only plain names from metric files in suggested commands; documented.
+
 * Fri Nov 06 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 2.3.4-1
 - Claude Code integration: optional automatic refresh through a local
   "claude -p /usage" run; refresh intervals of both integrations can be
