@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        2.3.5
+Version:        3.0.0
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -14,6 +14,8 @@ BuildRequires:  gcc-c++
 BuildRequires:  qt6-qtbase-devel >= 6.5
 BuildRequires:  libarchive-devel
 BuildRequires:  desktop-file-utils
+# glib-compile-schemas, for the GNOME Shell extension
+BuildRequires:  glib2
 BuildRequires:  dejavu-sans-fonts
 Requires:       hicolor-icon-theme
 # F4.1: the backend lives on the D-Bus session bus (activated on demand).
@@ -21,6 +23,8 @@ Requires:       dbus
 Recommends:     qt6-qtwayland
 # F4.2: the KDE Plasma 6 widget is plain QML, used only where Plasma is.
 Suggests:       plasma-workspace
+# 3.0.0: the GNOME Shell extension is plain JavaScript, used only where GNOME is.
+Suggests:       gnome-shell
 Suggests:       hwdata
 Suggests:       flatpak
 Suggests:       mangohud
@@ -59,6 +63,7 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/dbus-1/services/io.github.psykedady.AQTRunCat.Settings.service
 %{_datadir}/%{name}/
 %{_datadir}/plasma/plasmoids/io.github.psykedady.aqtruncat/
+%{_datadir}/gnome-shell/extensions/aqtruncat@psykedady.github.io/
 %{_bindir}/%{name}-claude-metric
 %{_bindir}/%{name}-codex-metric
 %{_datadir}/applications/%{name}.desktop
@@ -69,6 +74,10 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.0-1
+- Add a GNOME Shell 51 extension with the same information as the KDE Plasma
+  widget; install.sh installs it where GNOME is found.
+
 * Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 2.3.5-1
 - Compatibility with ArchDroid (Arch Linux ARM on Android under PRoot): the
   installer recognises running instances when user IDs are emulated.

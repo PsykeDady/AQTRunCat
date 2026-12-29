@@ -1,0 +1,9 @@
+{
+    "uuid": "aqtruncat@psykedady.github.io",
+    "name": "AQTRunCat",
+    "description": "Animated runner whose speed follows the CPU load, with system metrics, Claude Code and Codex usage and Custom Metrics from the AQTRunCat backend (aqtruncatd, installed with AQTRunCat)",
+    "shell-version": ["51"],
+    "settings-schema": "org.gnome.shell.extensions.aqtruncat",
+    "url": "https://github.com/PsykeDady/AQTRunCat",
+    "version-name": "3.0.0"
+}

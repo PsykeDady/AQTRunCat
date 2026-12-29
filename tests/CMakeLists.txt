@@ -336,3 +336,74 @@ if(AQTRUNCAT_DBUS_RUN_SESSION)
 else()
     add_test(NAME plasmoidpackage COMMAND tst_plasmoidpackage)
 endif()
+
+# 3.0.0: the GNOME Shell extension, as assembled by the build. Its D-Bus
+# client with gjs against the build's backend, activated by a private bus; the
+# whole extension in a headless GNOME Shell (tests/gnome/test_shell.sh). Each
+# part is registered only when its tools exist.
+find_program(AQTRUNCAT_GJS gjs)
+find_program(AQTRUNCAT_GNOME_SHELL gnome-shell)
+find_program(AQTRUNCAT_GDBUS gdbus)
+if(TARGET gnome_extension AND AQTRUNCAT_GJS AND AQTRUNCAT_DBUS_RUN_SESSION)
+    set(gnome_dir "${CMAKE_BINARY_DIR}/gnome-extension/${AQTRUNCAT_GNOME_UUID}")
+    set(gnome_bus_dir "${CMAKE_CURRENT_BINARY_DIR}/gnome-bus")
+    # NAME: its own home; the real user's settings, data, Claude Code and
+    # Codex directories are never seen.
+    function(gnome_test_environment name)
+        set(home "${CMAKE_CURRENT_BINARY_DIR}/${name}-home")
+        file(MAKE_DIRECTORY "${home}/runtime" "${home}/data/AQTRunCat/runners")
+        file(CHMOD "${home}/runtime" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+        # The build's backend has no share/aqtruncat next to it.
+        file(COPY "${PROJECT_SOURCE_DIR}/data/runners/cat" DESTINATION "${home}/data/AQTRunCat/runners")
+        set_tests_properties(${name} PROPERTIES TIMEOUT 120 ENVIRONMENT
+            "HOME=${home};XDG_CONFIG_HOME=${home}/config;XDG_DATA_HOME=${home}/data;XDG_CACHE_HOME=${home}/cache;XDG_STATE_HOME=${home}/state;XDG_RUNTIME_DIR=${home}/runtime;CLAUDE_CONFIG_DIR=${home}/no-claude;CODEX_HOME=${home}/no-codex;GSETTINGS_BACKEND=keyfile;DISPLAY=;WAYLAND_DISPLAY=")
+    endfunction()
+
+    set(gnome_flag "${gnome_bus_dir}/activation-disabled")
+    file(GENERATE OUTPUT "${gnome_bus_dir}/aqtruncatd-wrapper"
+         CONTENT "#!/bin/sh\n[ -e '${gnome_flag}' ] && exit 1\nexec '$<TARGET_FILE:aqtruncatd>' \"$@\"\n"
+         FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+    file(WRITE "${gnome_bus_dir}/services/io.github.psykedady.AQTRunCat.service"
+         "[D-BUS Service]\nName=io.github.psykedady.AQTRunCat\nExec=${gnome_bus_dir}/aqtruncatd-wrapper\n")
+    foreach(kind session plain)
+        set(servicedir "")
+        if(kind STREQUAL session)
+            set(servicedir "<servicedir>${gnome_bus_dir}/services</servicedir>")
+        endif()
+        file(WRITE "${gnome_bus_dir}/${kind}.conf" "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"
+ \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  ${servicedir}
+  <policy context=\"default\">
+    <allow send_destination=\"*\" eavesdrop=\"true\"/>
+    <allow eavesdrop=\"true\"/>
+    <allow own=\"*\"/>
+  </policy>
+</busconfig>
+")
+    endforeach()
+
+    add_test(NAME gnomeclient COMMAND ${AQTRUNCAT_DBUS_RUN_SESSION} --config-file=${gnome_bus_dir}/session.conf
+             -- ${AQTRUNCAT_GJS} -m ${CMAKE_CURRENT_SOURCE_DIR}/gnome/client.js ${gnome_dir} ${gnome_flag})
+    gnome_test_environment(gnomeclient)
+
+    if(AQTRUNCAT_GNOME_SHELL AND AQTRUNCAT_GDBUS AND AQTRUNCAT_BASH)
+        execute_process(COMMAND ${AQTRUNCAT_GNOME_SHELL} --version OUTPUT_VARIABLE gnome_version ERROR_QUIET)
+        file(READ "${PROJECT_SOURCE_DIR}/gnome-extension/metadata.json" gnome_metadata)
+        string(REGEX MATCH "[0-9]+" gnome_version "${gnome_version}")
+        if(gnome_version AND gnome_metadata MATCHES "\"shell-version\": [^]]*\"${gnome_version}\"")
+            add_test(NAME gnomeshell COMMAND ${AQTRUNCAT_DBUS_RUN_SESSION} --config-file=${gnome_bus_dir}/plain.conf
+                     -- ${AQTRUNCAT_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/gnome/test_shell.sh ${gnome_dir}
+                        $<TARGET_FILE:aqtruncatd> ${CMAKE_CURRENT_BINARY_DIR}/gnomeshell-home)
+            gnome_test_environment(gnomeshell)
+            set_tests_properties(gnomeshell PROPERTIES SKIP_RETURN_CODE 77)
+        else()
+            message(STATUS "GNOME Shell ${gnome_version} is not supported by the extension: the gnomeshell test is not registered")
+        endif()
+    endif()
+else()
+    message(STATUS "gjs, dbus-run-session or the extension missing: the GNOME extension tests are not registered")
+endif()

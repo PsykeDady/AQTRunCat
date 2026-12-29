@@ -93,7 +93,8 @@ mkdir -p "$work/qml-none"
 # Run the installer with a clean, temporary user environment.
 run() {
     env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 \
-        LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="${QML_DIRS:-$work/qml-none}" ${XDG_TEST_ENV:+$XDG_TEST_ENV} bash "$installer" "$@"
+        LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="${QML_DIRS:-$work/qml-none}" \
+        AQTRUNCAT_GNOME_SHELL="${GNOME_SHELL:-$work/no-gnome-shell}" ${XDG_TEST_ENV:+$XDG_TEST_ENV} bash "$installer" "$@"
 }
 out=""
 rc=0
@@ -106,6 +107,7 @@ check "--help exits 0" test "$rc" -eq 0
 for needle in "--local" "-A, --autostart=true" "-na, --autostart=false" "-U, --uninstall" \
     "ON by default" "Never removed" "Ubuntu 24.04" "sudo is used only" "Examples:" "--no-build" \
     "aqtruncat/install-build" "--plasmoid" "--no-plasmoid" "Add or Manage Widgets" "--restart-plasma" "--no-restart-plasma" \
+    "--gnome-extension" "--no-gnome-extension" "gnome-extensions enable" \
     "systemctl --user restart plasma-plasmashell" "systemctl --user start plasma-plasmashell"; do
     check "--help mentions $needle" grep -qF -- "$needle" <<< "$out"
 done
@@ -117,7 +119,7 @@ for bad in "--bogus" "-x" "--autostart=maybe" "-A -na" "--autostart=true --autos
     "-na --autostart=true" "-U -A" "--uninstall -na" "--local --prefix=/opt/x" "--prefix=relative" \
     "--prefix=/" "-U --build-dir=/tmp" "-U --no-build" "--plasmoid --no-plasmoid" "--no-plasmoid --plasmoid" \
     "-U --plasmoid" "--uninstall --no-plasmoid" "--restart-plasma --no-restart-plasma" "-U --restart-plasma" \
-    "--restart-plasma --no-plasmoid"; do
+    "--restart-plasma --no-plasmoid" "--gnome-extension --no-gnome-extension" "-U --gnome-extension"; do
     # shellcheck disable=SC2086 # split the option list on purpose
     capture $bad
     check "\"$bad\" is a usage error (2)" test "$rc" -eq 2
@@ -271,12 +273,12 @@ check "without a terminal the new version is built" grep -qF "building the new v
 check "building anew does not reuse the old build" grep -qF "Building the new version instead of reusing" <<< "$out"
 check "the old build is never installed without asking" test ! -e "$work/home/.local/bin/aqtruncat"
 if $have_pty; then
-    tty_out=$(printf 'y\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
+    tty_out=$(printf 'y\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_GNOME_SHELL=$work/no-gnome-shell AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
         "$work/run_on_pty" "bash '$installer' --local --no-build --build-dir='$old_build' -na" 2>&1)
     check "the question names both versions" grep -qF "Install the previous version 0.9.0 (y) or build the new version $source_version (N)? [y/N]" <<< "$tty_out"
     check "y reuses the previous build without compiling" grep -qF "nothing is compiled" <<< "$tty_out"
     check "y skips the up-to-date check" lacks "is not up to date" "$tty_out"
-    tty_out=$(printf '\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
+    tty_out=$(printf '\n' | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_GNOME_SHELL=$work/no-gnome-shell AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
         "$work/run_on_pty" "bash '$installer' --local --no-build --build-dir='$old_build' -na" 2>&1)
     check "Enter (N) builds the new version" grep -qF "Building the new version instead of reusing" <<< "$tty_out"
 fi
@@ -421,6 +423,47 @@ check "system uninstall removes its autostart entry" test ! -e "$entry"
 
 # --- Plasma widget: real local and system installs (F4.2) -------------------
 
+# --- GNOME extension: decision and real local installs (3.0.0) --------------
+
+for version in 51.2 48.1; do
+    printf '#!/bin/sh\necho "GNOME Shell %s"\n' "$version" > "$work/gnome-shell-$version"
+    chmod +x "$work/gnome-shell-$version"
+done
+plan
+check "no GNOME: extension left out" grep -qF "  gnome extension   = false (default: GNOME Shell not found)" <<< "$out"
+GNOME_SHELL=$work/gnome-shell-51.2 plan
+check "GNOME 51: extension installed by default" grep -qF "  gnome extension   = true (default: GNOME Shell 51.2 found)" <<< "$out"
+GNOME_SHELL=$work/gnome-shell-48.1 plan
+check "unsupported GNOME: extension left out, with the reason" grep -qF "  gnome extension   = false (default: GNOME Shell 48.1 found, supported: 51)" <<< "$out"
+GNOME_SHELL=$work/gnome-shell-51.2 plan --no-gnome-extension
+check "--no-gnome-extension" grep -qF "  gnome extension   = false (--no-gnome-extension)" <<< "$out"
+GNOME_SHELL=$work/gnome-shell-48.1 plan --gnome-extension
+check "--gnome-extension with an unsupported GNOME fails" test "$rc" -eq 1
+check "--gnome-extension says why" grep -qF -- "--gnome-extension: GNOME Shell 48.1 found, supported: 51" <<< "$out"
+
+gnome_extension=$home/.local/share/gnome-shell/extensions/aqtruncat@psykedady.github.io
+other_extension=$home/.local/share/gnome-shell/extensions/other@example.org
+mkdir -p "$other_extension"
+echo '{}' > "$other_extension/metadata.json"
+if command -v glib-compile-schemas > /dev/null; then
+    GNOME_SHELL=$work/gnome-shell-51.2 capture --local --build-dir="$build_dir" -na
+    check "local install with GNOME succeeds" test "$rc" -eq 0
+    for file in metadata.json extension.js prefs.js stylesheet.css lib/logic.js lib/backend.js schemas/gschemas.compiled; do
+        check "extension $file installed" test -f "$gnome_extension/$file"
+    done
+    check "the extension version is the AQTRunCat version" grep -qF "\"version-name\": \"$source_version\"" "$gnome_extension/metadata.json"
+    check "extension files are in the manifest" grep -qxF "$gnome_extension/lib/logic.js" "$manifest"
+    check "the user is told how to turn it on" grep -qF "gnome-extensions enable aqtruncat@psykedady.github.io" <<< "$out"
+    GNOME_SHELL=$work/gnome-shell-51.2 capture --local --build-dir="$build_dir" -na --no-gnome-extension
+    check "--no-gnome-extension removes the installed extension" test "$rc" -eq 0 -a ! -e "$gnome_extension"
+    check "the extension's removal is reported" grep -qF "GNOME extension of this installation was removed" <<< "$out"
+    GNOME_SHELL=$work/gnome-shell-51.2 capture --local --build-dir="$build_dir" -na --gnome-extension
+    check "--gnome-extension installs it again" test -f "$gnome_extension/metadata.json"
+    capture --local -U
+    check "uninstall removes the extension" test "$rc" -eq 0 -a ! -e "$gnome_extension"
+fi
+check "other extensions are never touched" test -f "$other_extension/metadata.json"
+
 widget=$home/.local/share/plasma/plasmoids/io.github.psykedady.aqtruncat
 # An unrelated widget and a Plasma panel layout of the user: never touched.
 other_widget=$home/.local/share/plasma/plasmoids/org.example.other
@@ -502,7 +545,7 @@ plasma_tty() { # plasma_tty INPUT [OPTION...]
     local input=$1
     shift
     out=$(printf '%s' "$input" | env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" \
-        AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="$work/qml-plasma6" \
+        AQTRUNCAT_GNOME_SHELL=$work/no-gnome-shell AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="$work/qml-plasma6" \
         script -qec "bash '$installer' --local --build-dir='$build_dir' -na $*" /dev/null 2>&1)
     rc=$?
 }
@@ -731,7 +774,7 @@ chmod +x "$work/sudobin/sudo"
 # The installer with that sudo, on a pseudo-terminal fed with INPUT (or,
 # without INPUT, with stdin from /dev/null: no terminal).
 sudo_install() { # sudo_install [INPUT]
-    local command="env -i PATH='$work/sudobin:/usr/local/bin:/usr/bin:/bin' HOME='$work/home' TMPDIR='$work' AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 bash '$installer' --prefix='$locked' --build-dir='$build_dir' -na"
+    local command="env -i PATH='$work/sudobin:/usr/local/bin:/usr/bin:/bin' HOME='$work/home' TMPDIR='$work' AQTRUNCAT_GNOME_SHELL=$work/no-gnome-shell AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 bash '$installer' --prefix='$locked' --build-dir='$build_dir' -na"
     if (($#)); then
         out=$(printf '%s' "$1" | "$work/run_on_pty" "$command" 2>&1); rc=$?
     else
@@ -764,7 +807,7 @@ check "y: the binary is installed" test -x "$locked/bin/aqtruncat"
 check "y: nothing was rebuilt" test "$(grep -c 'Configuring and building' <<< "$out")" -eq 0
 fi
 echo 0 > "$work/sudo-v-fails"
-env -i PATH="$work/sudobin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
+env -i PATH="$work/sudobin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_GNOME_SHELL=$work/no-gnome-shell AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 LANG=C.UTF-8 \
     bash "$installer" --prefix="$locked" -U < /dev/null > /dev/null 2>&1
 check "cleanup uninstall through sudo" test ! -e "$locked/bin/aqtruncat"
 

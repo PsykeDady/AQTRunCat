@@ -1,5 +1,9 @@
 # AQTRunCat — M8 Desktop Compatibility & Polish
 
+> **Aggiornamento 3.0.0:** su GNOME Shell 51 AQTRunCat è mostrato dalla propria
+> estensione, vedi [gnome-extension.md](gnome-extension.md). Le righe su GNOME
+> qui sotto riguardano la sola applicazione tray, alla data del documento.
+
 Report di compatibilità, robustezza e prestazioni dell'implementazione Qt/Linux
 generica (QSystemTrayIcon → StatusNotifierItem, finestre Qt Widgets). M8 non
 introduce frontend desktop-specifici, KDE Frameworks, Plasmoid o packaging.

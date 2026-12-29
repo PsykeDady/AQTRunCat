@@ -20,6 +20,7 @@ AQTRunCat installer - A Cute Run Cat for Linux
 Usage:
   ./install.sh [--local] [--no-build] [-A | --autostart=true | -na | --autostart=false]
                [--plasmoid | --no-plasmoid] [--restart-plasma | --no-restart-plasma]
+               [--gnome-extension | --no-gnome-extension]
   ./install.sh [--local] -U | --uninstall
   ./install.sh -h | --help
 
@@ -59,6 +60,8 @@ Installation (default):
                            DIR/share/aqtruncat/runners/ (bundled runners, for the Plasmoid)
                            DIR/share/plasma/plasmoids/io.github.psykedady.aqtruncat/
                              (KDE Plasma 6 widget, see "Plasma widget" below)
+                           DIR/share/gnome-shell/extensions/aqtruncat@psykedady.github.io/
+                             (GNOME extension, see "GNOME extension" below)
                            DIR/share/applications/aqtruncat.desktop
                            DIR/share/applications/io.github.psykedady.AQTRunCat.Settings.desktop
                            DIR/share/icons/hicolor/*/apps/aqtruncat.{png,svg}
@@ -70,7 +73,8 @@ Installation (default):
                              aqtruncat-claude-metric, aqtruncat-codex-metric
                            ${XDG_DATA_HOME:-~/.local/share}/applications, dbus-1/services,
                              icons, man, doc, aqtruncat/runners,
-                             plasma/plasmoids/io.github.psykedady.aqtruncat
+                             plasma/plasmoids/io.github.psykedady.aqtruncat,
+                             gnome-shell/extensions/aqtruncat@psykedady.github.io
                            ${XDG_STATE_HOME:-~/.local/state}/aqtruncat/install-manifest.txt
                          Your shell files are never edited; if the bin directory
                          is not in PATH you get a warning (the menu entry and
@@ -137,6 +141,19 @@ Plasma widget (Plasmoid, F4.2) - installed when KDE Plasma 6 is found:
   The widget and the tray application are independent: either, both or
   none can run; autostart only concerns the tray application.
 
+GNOME extension (3.0.0) - installed when a supported GNOME Shell is found:
+  (no option)             GNOME Shell 51 found: the extension is installed too;
+                          not found, or another version: it is left out
+  --gnome-extension       install it; fails without a supported GNOME Shell
+  --no-gnome-extension    do not install it (removes one installed earlier by
+                          this installation)
+  It shows the runner and the metrics in the top bar, as the Plasma widget
+  does in a panel. Installing it does not turn it on: log out and in again
+  (GNOME looks for new extensions only at login), then
+    gnome-extensions enable aqtruncat@psykedady.github.io
+  or use the Extensions application. GNOME has no tray: there the extension
+  replaces the tray application, whose autostart you can turn off (-na).
+
 Uninstallation:
   -U, --uninstall         remove the system-wide installation (prefix /usr/local
                           or --prefix=DIR)
@@ -172,6 +189,7 @@ Examples:
   ./install.sh --local --autostart=false
   ./install.sh --local -U          remove my --local installation
   ./install.sh --no-plasmoid       without the Plasma widget
+  ./install.sh --no-gnome-extension
   ./install.sh --restart-plasma    update and reload a widget already shown
   ./install.sh --local --plasmoid -na
                                    only for me, with the widget, no tray autostart
@@ -206,6 +224,8 @@ reuse_previous_version=0
 dry_run=0
 plasmoid=""        # "", true or false (command line)
 plasmoid_option=""
+gnome_extension="" # "", true or false (command line)
+gnome_extension_option=""
 restart_plasma=""  # "", true or false (command line); "" asks
 restart_plasma_option=""
 
@@ -238,6 +258,15 @@ for arg in "$@"; do
             plasmoid=$value
             plasmoid_option=$arg
             ;;
+        --gnome-extension | --no-gnome-extension)
+            value=true
+            [[ $arg == --no-gnome-extension ]] && value=false
+            if [[ -n $gnome_extension && $gnome_extension != "$value" ]]; then
+                usage_error "conflicting options: $gnome_extension_option and $arg"
+            fi
+            gnome_extension=$value
+            gnome_extension_option=$arg
+            ;;
         --restart-plasma | --no-restart-plasma)
             value=true
             [[ $arg == --no-restart-plasma ]] && value=false
@@ -262,6 +291,9 @@ if [[ $action == uninstall && $no_build == 1 ]]; then
 fi
 if [[ $action == uninstall && -n $plasmoid ]]; then
     usage_error "$plasmoid_option only applies to installation (uninstalling removes this installation's widget, if any)"
+fi
+if [[ $action == uninstall && -n $gnome_extension ]]; then
+    usage_error "$gnome_extension_option only applies to installation (uninstalling removes this installation's extension, if any)"
 fi
 if [[ $action == uninstall && -n $restart_plasma ]]; then
     usage_error "$restart_plasma_option only applies to installation"
@@ -800,6 +832,42 @@ decide_plasmoid() {
     fi
 }
 
+# --- GNOME extension (3.0.0) ----------------------------------------------
+
+readonly GNOME_EXTENSION_UUID=aqtruncat@psykedady.github.io
+readonly GNOME_ENABLE_HINT="gnome-extensions enable $GNOME_EXTENSION_UUID"
+
+# install_gnome_extension: true | false | missing (--gnome-extension without
+# a supported GNOME Shell); gnome_extension_reason: why, for the options.
+# "Found" is gnome-shell in PATH with a major version that the extension
+# declares (AQTRUNCAT_GNOME_SHELL: another command name; tests).
+install_gnome_extension=false
+gnome_extension_reason=""
+decide_gnome_extension() {
+    local shell=${AQTRUNCAT_GNOME_SHELL:-gnome-shell} version="" supported problem=""
+    supported=$(sed -n 's/^ *"shell-version": *\[\(.*\)\].*/\1/p' "$SCRIPT_DIR/gnome-extension/metadata.json" | tr -d '" ')
+    if ! command -v "$shell" > /dev/null 2>&1; then
+        problem="GNOME Shell not found"
+    else
+        version=$("$shell" --version 2> /dev/null | sed -n 's/^GNOME Shell \([0-9][0-9a-z.]*\).*/\1/p')
+        [[ -n $version && ,$supported, == *",${version%%.*},"* ]] ||
+            problem="GNOME Shell ${version:-of unknown version} found, supported: ${supported//,/, }"
+    fi
+    if [[ $gnome_extension == false ]]; then
+        install_gnome_extension=false
+        gnome_extension_reason="false (--no-gnome-extension)"
+    elif [[ -z $problem ]]; then
+        install_gnome_extension=true
+        gnome_extension_reason="true (${gnome_extension_option:-default}: GNOME Shell $version found)"
+    elif [[ $gnome_extension == true ]]; then
+        install_gnome_extension=missing
+        gnome_extension_reason="requested (--gnome-extension) but unavailable: $problem"
+    else
+        install_gnome_extension=false
+        gnome_extension_reason="false (default: $problem)"
+    fi
+}
+
 # --- Plasma restart (opt-in, after a widget update) -------------------------
 
 readonly PLASMA_UNIT=plasma-plasmashell.service
@@ -919,6 +987,8 @@ check_build_dependencies() {
         if command -v pkg-config > /dev/null && ! pkg-config --exists libarchive; then
             missing+=("libarchive development files")
         fi
+        [[ $install_gnome_extension != true ]] || command -v glib-compile-schemas > /dev/null ||
+            missing+=("glib-compile-schemas (GLib; or use --no-gnome-extension)")
     fi
     if ((${#missing[@]})); then
         local joined
@@ -982,12 +1052,14 @@ remove_empty_dir() {
 
 # Empty directories that belong to AQTRunCat alone, deepest first, for the
 # given removed files: its documentation, share/aqtruncat (bundled runners)
-# and its Plasma widget package. Shared parents (share/plasma, …) are kept.
+# its Plasma widget package and its GNOME extension. Shared parents
+# (share/plasma, share/gnome-shell, …) are kept.
 remove_owned_dirs() {
     local f dir root
     local -a dirs=()
     for f in "$@"; do
-        local -a roots=("$datadir/aqtruncat" "$datadir/plasma/plasmoids/$PLASMOID_ID")
+        local -a roots=("$datadir/aqtruncat" "$datadir/plasma/plasmoids/$PLASMOID_ID"
+            "$datadir/gnome-shell/extensions/$GNOME_EXTENSION_UUID")
         if [[ $f == "$datadir"/doc/*/* ]]; then
             root=${f#"$datadir"/doc/}
             roots+=("$datadir/doc/${root%%/*}")
@@ -1050,6 +1122,7 @@ print_options() {
         fi
         option "autostart" "$autostart (${autostart_option:-default})"
         option "plasmoid" "$plasmoid_reason"
+        option "gnome extension" "$gnome_extension_reason"
         case $restart_plasma in
             true) option "restart Plasma" "true (--restart-plasma: after a widget update, if Plasma runs)" ;;
             false) option "restart Plasma" "false (--no-restart-plasma)" ;;
@@ -1142,6 +1215,20 @@ do_install() {
         rmdir -p -- "$stage/share/plasma/plasmoids" 2> /dev/null || true
     fi
 
+    # GNOME extension (3.0.0): the same.
+    local staged_extension=$stage/share/gnome-shell/extensions/$GNOME_EXTENSION_UUID
+    if [[ $install_gnome_extension == true && ! -f $staged_extension/metadata.json ]]; then
+        if [[ $gnome_extension == true ]]; then
+            die "--gnome-extension: the build in $build has no GNOME extension (an older AQTRunCat version, or built without glib-compile-schemas); nothing was changed"
+        fi
+        warn "the build in $build has no GNOME extension (an older AQTRunCat version, or built without glib-compile-schemas); installing without it"
+        install_gnome_extension=false
+    fi
+    if [[ $install_gnome_extension != true && -d $stage/share/gnome-shell ]]; then
+        rm -rf -- "$staged_extension"
+        rmdir -p -- "$stage/share/gnome-shell/extensions" 2> /dev/null || true
+    fi
+
     # Menu entries: start the binary by its full path (bin may not be in PATH).
     local desktop
     for desktop in "$stage/share/applications/aqtruncat.desktop" \
@@ -1200,7 +1287,7 @@ do_install() {
 
     # Files of a previous installation that are no longer installed.
     local -a stale=()
-    local had_plasmoid=0
+    local had_plasmoid=0 had_gnome_extension=0
     if [[ -f $manifest ]]; then
         check_manifest
         local old
@@ -1210,6 +1297,7 @@ do_install() {
             ((keep)) || stale+=("$old")
         done < <(read_manifest)
         grep -qxF "$datadir/plasma/plasmoids/$PLASMOID_ID/metadata.json" "$manifest" && had_plasmoid=1
+        grep -qxF "$datadir/gnome-shell/extensions/$GNOME_EXTENSION_UUID/metadata.json" "$manifest" && had_gnome_extension=1
         say "Updating the existing installation ($manifest)"
     fi
 
@@ -1283,6 +1371,19 @@ do_install() {
     elif ((had_plasmoid)); then
         say "The Plasma widget of this installation was removed (a widget still on a panel shows as unavailable until you remove it)."
     fi
+    if [[ $install_gnome_extension == true ]]; then
+        say "GNOME extension installed: $datadir/gnome-shell/extensions/$GNOME_EXTENSION_UUID"
+        if ((had_gnome_extension)); then
+            say "  GNOME keeps the version it loaded until you log out and in again."
+        else
+            say "  To use it: log out and in again, then run: $GNOME_ENABLE_HINT"
+        fi
+        if ! data_dir_searched; then
+            warn "GNOME looks for extensions (and D-Bus for the backend) in XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}, which does not contain $datadir: add it to XDG_DATA_DIRS of your session, or install with the default prefix or --local"
+        fi
+    elif ((had_gnome_extension)); then
+        say "The GNOME extension of this installation was removed (GNOME forgets it at the next login)."
+    fi
     if [[ $scope == local && ":$PATH:" != *":$bindir:"* ]]; then
         warn "$bindir is not in your PATH. The menu entry and autostart work anyway; to run \"aqtruncat\" from a terminal, add it to PATH yourself."
     fi
@@ -1333,6 +1434,9 @@ do_uninstall() {
     if printf '%s\n' "${files[@]}" | grep -qxF "$datadir/plasma/plasmoids/$PLASMOID_ID/metadata.json"; then
         say "The Plasma widget was removed too: an AQTRunCat widget still on a panel or the desktop shows as unavailable; remove it there (Plasma's layout is not edited)."
     fi
+    if printf '%s\n' "${files[@]}" | grep -qxF "$datadir/gnome-shell/extensions/$GNOME_EXTENSION_UUID/metadata.json"; then
+        say "The GNOME extension was removed too: a running GNOME shows it until you log out."
+    fi
     say "Kept (delete them yourself if you no longer want them):"
     say "  settings:                    $config_home/AQTRunCat"
     say "  user runners, Custom Metrics: $data_home/AQTRunCat"
@@ -1340,8 +1444,11 @@ do_uninstall() {
 
 # --- main -----------------------------------------------------------------
 
-[[ $action != install ]] || decide_plasmoid
+[[ $action != install ]] || { decide_plasmoid; decide_gnome_extension; }
 print_options
+if [[ $install_gnome_extension == missing ]]; then
+    die "--gnome-extension: ${gnome_extension_reason##*unavailable: }; run without --gnome-extension to install AQTRunCat without it"
+fi
 if [[ $install_plasmoid == missing ]]; then
     say "The Plasma widget needs the Qt 6 QML modules of KDE Plasma 6. Detected: $os_name (family: $family). Install them with:"
     say "  $(plasma_deps_command)"

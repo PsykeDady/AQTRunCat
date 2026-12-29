@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(AQTRunCat
-    VERSION 2.3.5
+    VERSION 3.0.0
     DESCRIPTION "A Cute Run Cat for Linux"
     LANGUAGES CXX)
 
@@ -37,6 +37,39 @@ qt_standard_project_setup()
 # by hand); distribution builds against system Qt get none.
 set(CMAKE_INSTALL_RPATH "")
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH ON)
+
+# 3.0.0: the GNOME Shell extension, JavaScript only. It is assembled in the
+# build tree (its logic.js comes from the Plasma widget, its settings schema
+# is compiled with GLib's tool: the only requirement, present wherever GNOME
+# is). GNOME Shell finds it through XDG_DATA_DIRS; install.sh leaves it out
+# without GNOME or with --no-gnome-extension.
+option(AQTRUNCAT_INSTALL_GNOME_EXTENSION "Build and install the GNOME Shell extension (JavaScript only)" ON)
+set(AQTRUNCAT_GNOME_UUID aqtruncat@psykedady.github.io)
+if(AQTRUNCAT_INSTALL_GNOME_EXTENSION)
+    find_program(AQTRUNCAT_GLIB_COMPILE_SCHEMAS glib-compile-schemas)
+    if(AQTRUNCAT_GLIB_COMPILE_SCHEMAS)
+        set(gnome_extension_dir "${CMAKE_CURRENT_BINARY_DIR}/gnome-extension/${AQTRUNCAT_GNOME_UUID}")
+        set(gnome_logic "${CMAKE_CURRENT_SOURCE_DIR}/plasmoid/package/contents/code/logic.js")
+        # Listed, not globbed: a glob check would make every build "not up to
+        # date" for install.sh --no-build.
+        set(gnome_extension_sources assemble.cmake metadata.json extension.js prefs.js stylesheet.css
+            lib/backend.js lib/popup.js lib/runner.js lib/tooltip.js
+            schemas/org.gnome.shell.extensions.aqtruncat.gschema.xml)
+        list(TRANSFORM gnome_extension_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/gnome-extension/")
+        add_custom_command(OUTPUT "${gnome_extension_dir}/metadata.json"
+            COMMAND ${CMAKE_COMMAND} "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/gnome-extension" "-DLOGIC=${gnome_logic}"
+                    "-DOUTPUT=${gnome_extension_dir}" "-DCOMPILE_SCHEMAS=${AQTRUNCAT_GLIB_COMPILE_SCHEMAS}"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/gnome-extension/assemble.cmake"
+            COMMAND ${CMAKE_COMMAND} -E touch "${gnome_extension_dir}/metadata.json"
+            DEPENDS ${gnome_extension_sources} "${gnome_logic}"
+            COMMENT "Assembling the GNOME Shell extension" VERBATIM)
+        add_custom_target(gnome_extension ALL DEPENDS "${gnome_extension_dir}/metadata.json")
+        install(DIRECTORY "${gnome_extension_dir}"
+                DESTINATION ${CMAKE_INSTALL_DATADIR}/gnome-shell/extensions)
+    else()
+        message(STATUS "glib-compile-schemas not found: the GNOME Shell extension is not built")
+    endif()
+endif()
 
 add_subdirectory(src)
 if(BUILD_TESTING)

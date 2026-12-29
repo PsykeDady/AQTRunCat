@@ -572,6 +572,24 @@ Status: COMPLETE (2.3.5, 2026-12-29). No new feature, no API/schema change.
 - Tests: `metricgroups` and `claudeusagerefresh` no longer racy; the installer
   terminal tests work without script(1).
 
+## 3.0.0 — GNOME Support
+
+Status: COMPLETE (3.0.0, 2026-12-29); the user's real GNOME session is still
+to be checked.
+
+- A GNOME Shell extension of this repository (`gnome-extension/`), with no
+  dependency on AppIndicator or other extensions.
+- Exactly the information and behaviour of the KDE Plasma widget: runner,
+  tooltip, popup, Custom Metrics, groups, integrations, warnings, manual
+  refresh, settings. The presentation logic is generated from the widget's
+  `logic.js`, not copied.
+- A client of the existing backend: no API or schema change.
+- Installed by `install.sh` when a supported GNOME Shell is found;
+  `--gnome-extension` / `--no-gnome-extension` force or prevent it. The
+  installer never enables it.
+- GNOME Shell 51 only; other versions are added once verified.
+
+Not planned here: publication on extensions.gnome.org, values in the top bar.
 
 ## General Principles
 

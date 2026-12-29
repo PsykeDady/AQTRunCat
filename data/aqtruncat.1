@@ -1,4 +1,4 @@
-.TH AQTRUNCAT 1 "2026-12-29" "AQTRunCat 2.3.5" "User Commands"
+.TH AQTRUNCAT 1 "2026-12-29" "AQTRunCat 3.0.0" "User Commands"
 .SH NAME
 aqtruncat \- A Cute Run Cat for Linux: CPU\-driven tray runner with system metrics
 .SH SYNOPSIS
@@ -86,6 +86,14 @@ widget (Plasmoid
 .BR io.github.psykedady.aqtruncat ),
 added from Add or Manage Widgets. The widget and the tray application are
 independent frontends: either, both or neither can run.
+.PP
+On GNOME Shell 51 the
+.B AQTRunCat
+extension
+.RB ( aqtruncat@psykedady.github.io )
+shows the same information in the top bar; turn it on with
+.B gnome-extensions enable aqtruncat@psykedady.github.io
+after logging in again. It does not need the tray application.
 .SH COMMANDS
 .TP
 .B run

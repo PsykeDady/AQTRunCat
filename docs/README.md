@@ -1,6 +1,6 @@
 # AQTRunCat Documentation
 
-Technical documentation of AQTRunCat **2.3.5**, by topic. Users start with
+Technical documentation of AQTRunCat **3.0.0**, by topic. Users start with
 the main [README](../README.md); the v2 roadmap is
 [requirements.md](../requirements.md). The topic documents are design and
 validation records written in Italian; [feature-reference.md](feature-reference.md)
@@ -21,6 +21,7 @@ validation records written in Italian; [feature-reference.md](feature-reference.
 aqtruncat (Qt tray)          KDE Plasma widget (QML)        aqtruncatctl / any client
 runner, Dashboard, Bar       runner, tooltip, popup,        status, metrics, watch,
                              widget configuration           settings, integrations
+GNOME Shell extension (GJS): the Plasma widget's logic and information in the top bar
 aqtruncat settings (Qt Widgets, independent process; shared SettingsWindow)
 ```
 
@@ -52,6 +53,7 @@ service, client), `aqtruncat_desktop` (Widgets UI). Details: `MEMORY.md` §3.
 | Metrics Bar | [metrics-bar.md](metrics-bar.md) |
 | Hover information (tooltips) | [hover-information.md](hover-information.md) |
 | KDE Plasma widget | [plasma-widget.md](plasma-widget.md) |
+| GNOME Shell extension | [gnome-extension.md](gnome-extension.md) |
 | Desktop compatibility (Plasma, GNOME, XFCE, …) | [desktop-compatibility.md](desktop-compatibility.md) |
 | Installation and packaging | [installation-and-packaging.md](installation-and-packaging.md) |
 | RunCat Neo upstream analysis (compatibility reference) | [upstream-runcat-neo-analysis.md](upstream-runcat-neo-analysis.md) |
@@ -106,3 +108,4 @@ Commit messages, code comments and the documents themselves refer to the
 | v2F3.3 Dependency Advisor | 2.3.3 | dependency-advisor.md |
 | v2F3.4 automatic usage refresh | 2.3.4 | integration-claude-code.md §A.15, integration-codex.md §13 |
 | ArchDroid/PRoot compatibility, Dependency Advisor corrections | 2.3.5 | requirements.md, dependency-advisor.md §4 |
+| GNOME Shell extension | 3.0.0 | gnome-extension.md |

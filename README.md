@@ -9,19 +9,17 @@ AQTRunCat is a Qt 6 application for Linux, inspired by
 [RunCat Neo](https://github.com/runcat-dev/RunCatNeo) for macOS and compatible
 with its runner and Custom Metrics formats. It is an independent project, not
 affiliated with RunCat Neo. It uses the
-standard StatusNotifierItem tray, so it needs no desktop-specific components;
-the primary target is KDE Plasma 6 on Wayland.
+standard StatusNotifierItem tray, so it needs no desktop-specific components,
+and has native frontends for KDE Plasma 6 (the primary target, on Wayland)
+and GNOME Shell.
 
 > **This project is 90% vibecoded and 100% PsykeDady.** Ideas and direction are
 > human; most of the code was written with the support of AI tools.
 
-**Version 2.3.5** is a maintenance release about compatibility with
-**ArchDroid** (Arch Linux ARM on Android under **PRoot**): AQTRunCat builds
-with Qt 6.12, and the installer recognises running instances when PRoot
-emulates the user IDs. Under PRoot, Android does not allow reading network,
-disk activity and CPU temperature, so those metrics are unavailable; CPU,
-memory, swap, storage and uptime work (CPU and uptime need a recent
-ArchDroid). The Dependency Advisor was also corrected.
+**Version 3.0.0** brings AQTRunCat to **GNOME**: a GNOME Shell 51 extension
+shows the runner in the top bar and the same information as the KDE Plasma
+widget, without a tray or other extensions. The installer adds it when it
+finds GNOME; see [GNOME Shell extension](#gnome-shell-extension).
 
 ![Runner and Metrics Bar in the Plasma tray](docs/metrics-bar/metrics-bar-basic.png)
 
@@ -58,6 +56,8 @@ ArchDroid). The Dependency Advisor was also corrected.
 - **KDE Plasma 6 widget**: the same runner and metrics as a native Plasma
   widget (Plasmoid) for panels and the desktop, with a Plasma popup; it can
   replace the tray icon or sit next to it.
+- **GNOME Shell extension**: the same runner, tooltip and popup in GNOME's top
+  bar, where there is no tray.
 
 ## Supported systems
 
@@ -65,15 +65,17 @@ ArchDroid). The Dependency Advisor was also corrected.
 |---|---|
 | Arch Linux | supported: package (PKGBUILD) or installer; build, tests and desktop validated |
 | Fedora 44 | supported: RPM or installer; build, tests and package validated |
+| Fedora 45 (GNOME 51) | supported: installer; build and tests validated, extension validated in an isolated GNOME Shell |
 | Debian 13, Ubuntu 26.04 LTS | supported: `.deb` or installer; build, tests and package validated |
 | ArchDroid (Arch Linux ARM on Android, PRoot) | compatible since 2.3.5 with fewer metrics; build, tests and installer validated, tray in the tablet's Plasma session not verified |
 | Ubuntu 24.04 LTS | **not supported** (Qt 6.4, see below) |
 
 Desktops: KDE Plasma 6 Wayland is the reference. Other trays implementing
 StatusNotifierItem/AppIndicator (validated: waybar) and classic X11 trays
-(validated: stalonetray) work with the limitations listed below. Pure GNOME
-has no tray; AQTRunCat keeps running but is not visible there without an
-AppIndicator extension.
+(validated: stalonetray) work with the limitations listed below. GNOME has
+no tray: there AQTRunCat is shown by its own extension, on GNOME Shell 51;
+on other GNOME versions the tray application runs but is not visible without
+an AppIndicator extension.
 
 > [!WARNING]
 > **Ubuntu 24.04 LTS is not supported.** It ships Qt 6.4.2, while AQTRunCat
@@ -117,6 +119,7 @@ updates the installation in place.
 | `-U`, `--uninstall` | uninstall (add `--local` for a local installation) |
 | `--plasmoid` / `--no-plasmoid` | install the KDE Plasma 6 widget even outside Plasma (fails, with the packages to install, if Plasma 6's QML modules are missing) / never install it; by default it is installed when Plasma 6 is found |
 | `--restart-plasma` / `--no-restart-plasma` | after updating an installed widget while Plasma runs: restart Plasma so that it loads the new version / leave Plasma alone; by default the installer asks on a terminal (N) and does not restart without one |
+| `--gnome-extension` / `--no-gnome-extension` | install the GNOME Shell extension (fails without a supported GNOME Shell) / never install it; by default it is installed when GNOME Shell 51 is found |
 | `--no-build` | install the existing build in `~/.cache/aqtruncat/install-build` without compiling (must be up to date); if it is another AQTRunCat version than the sources, you are asked whether to install that previous version (y) or build the new one (N, default) |
 | `--dry-run` | show what would happen (every run starts with a summary of the effective options) |
 | `-h`, `--help` | full help |
@@ -285,6 +288,29 @@ in the popup shows its details. The widget is a client of the same backend: it
 works without the tray, next to it, or in several copies, and nothing is
 sampled twice. Details:
 [docs/plasma-widget.md](docs/plasma-widget.md).
+
+### GNOME Shell extension
+
+![Runner and popup in the GNOME top bar](docs/gnome-extension/popup.png)
+
+When GNOME Shell 51 is found, the installer also installs the extension
+`aqtruncat@psykedady.github.io` (native packages ship it too). It does not
+turn it on: **log out and in again** (GNOME looks for new extensions only at
+login), then use the *Extensions* application or run:
+
+```bash
+gnome-extensions enable aqtruncat@psykedady.github.io
+```
+
+It shows what the Plasma widget shows: the runner in the top bar, the
+CPU/RAM/swap summary on hover, and a popup with the system metrics, the
+Claude Code and Codex integrations and your Custom Metrics, where clicking an
+icon refreshes it. Its preferences have two pages: **Extension** (animation,
+categories, detail lines) and **AQTRunCat** (the settings shared with every
+other frontend). The tray application is not needed on GNOME: install with
+`-na` to keep it from starting at login. After an update, GNOME uses the new
+version from the next login. Details:
+[docs/gnome-extension.md](docs/gnome-extension.md).
 
 ### Runners
 

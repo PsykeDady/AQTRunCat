@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AQTRunCat GNOME extension (3.0.0): presentation options of the extension
+     only, the same as the Plasma widget's (plasmoid/package/contents/config/
+     main.xml). Everything the backend owns stays in AQTRunCat.ini. -->
+<schemalist>
+  <schema id="org.gnome.shell.extensions.aqtruncat" path="/org/gnome/shell/extensions/aqtruncat/">
+    <key name="animate" type="b">
+      <default>true</default>
+      <summary>Animate the runner (off: it stands still)</summary>
+    </key>
+    <key name="show-builtin" type="b">
+      <default>true</default>
+      <summary>Show the Built-in Metrics in the popup</summary>
+    </key>
+    <key name="show-integrations" type="b">
+      <default>true</default>
+      <summary>Show the Integrations (Claude Code, Codex) in the popup</summary>
+    </key>
+    <key name="show-custom" type="b">
+      <default>true</default>
+      <summary>Show the Custom Metrics in the popup</summary>
+    </key>
+    <key name="show-details" type="b">
+      <default>true</default>
+      <summary>Show detail lines (used/total, reset times)</summary>
+    </key>
+  </schema>
+</schemalist>

@@ -8,6 +8,7 @@ Build-Depends: debhelper-compat (= 13),
                qt6-base-dev (>= 6.5),
                libarchive-dev,
                libgl-dev,
+               libglib2.0-bin,
                fonts-dejavu-core,
                desktop-file-utils
 Standards-Version: 4.7.0
@@ -17,7 +18,7 @@ Package: aqtruncat
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}, hicolor-icon-theme, default-dbus-session-bus | dbus-session-bus
 Recommends: qt6-wayland
-Suggests: plasma-workspace, pci.ids, flatpak, mangohud
+Suggests: plasma-workspace, gnome-shell, pci.ids, flatpak, mangohud
 Description: cute CPU-driven run cat for the system tray
  AQTRunCat is an animated runner in the system tray whose speed follows the
  CPU load, with a Dashboard of system metrics, Custom Metrics from external

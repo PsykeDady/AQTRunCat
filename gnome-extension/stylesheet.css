@@ -1,0 +1,32 @@
+/* AQTRunCat GNOME extension (3.0.0). Colours follow the Shell's theme. */
+.aqtruncat-popup { width: 27em; padding: 6px 6px 8px 6px; spacing: 8px; }
+.aqtruncat-header { spacing: 6px; padding: 4px 6px 0 10px; }
+.aqtruncat-heading { font-weight: bold; font-size: 1.15em; }
+.aqtruncat-status { font-size: 0.9em; }
+.aqtruncat-button { padding: 7px; border-radius: 999px; }
+.aqtruncat-button:hover, .aqtruncat-button:focus { background-color: rgba(128, 128, 128, 0.25); }
+.aqtruncat-icon { icon-size: 1.1em; }
+.aqtruncat-scroll { max-height: 32em; }
+.aqtruncat-content { padding: 0 4px; spacing: 14px; }
+.aqtruncat-section { spacing: 4px; }
+.aqtruncat-section-title { font-weight: bold; font-size: 0.9em; padding: 2px 6px; }
+.aqtruncat-list { spacing: 4px; }
+.aqtruncat-row { spacing: 4px; padding: 4px 6px; border-radius: 8px; }
+.aqtruncat-row:focus { background-color: rgba(128, 128, 128, 0.2); }
+.aqtruncat-line { spacing: 6px; }
+.aqtruncat-items { padding-left: 1.4em; spacing: 6px; }
+.aqtruncat-item, .aqtruncat-cell { spacing: 3px; }
+.aqtruncat-strong { font-weight: bold; }
+.aqtruncat-detail { font-size: 0.85em; }
+.aqtruncat-refresh { padding: 2px; border-radius: 6px; }
+.aqtruncat-refresh:hover, .aqtruncat-refresh:focus { background-color: rgba(128, 128, 128, 0.35); }
+.aqtruncat-bar { height: 6px; border-radius: 3px; background-color: rgba(128, 128, 128, 0.3); }
+.aqtruncat-bar-fill { border-radius: 3px; background-color: -st-accent-color; }
+.aqtruncat-placeholder { spacing: 10px; padding: 24px 18px; }
+.aqtruncat-placeholder-icon { icon-size: 48px; }
+.aqtruncat-placeholder-title { font-weight: bold; font-size: 1.1em; text-align: center; }
+.aqtruncat-placeholder-text { text-align: center; }
+.aqtruncat-tooltip {
+    background-color: rgba(0, 0, 0, 0.9); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px; padding: 6px 10px; font-size: 0.95em; max-width: 26em;
+}
