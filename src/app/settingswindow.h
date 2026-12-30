@@ -8,15 +8,18 @@
 
 class QCheckBox;
 class QComboBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QRadioButton;
+class QScrollArea;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QPushButton;
 class RunnerPreviewWidget;
 class CustomMetricsModel;
 class ProviderIntegration;
+class GnomeExtension;
 
 struct RunnerOption {
     QString id;
@@ -31,9 +34,12 @@ class SettingsWindow : public QWidget
 public:
     // claude/codex: the official integrations (F2 Claude Code, F3 Codex);
     // nullptr hides that panel (and the section when both are null).
+    // gnome: the GNOME Shell extension; its section is shown only where the
+    // extension is installed and GNOME is running.
     SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOption> runners,
                    CustomMetricsModel *customMetrics = nullptr, QWidget *parent = nullptr,
-                   ProviderIntegration *claude = nullptr, ProviderIntegration *codex = nullptr);
+                   ProviderIntegration *claude = nullptr, ProviderIntegration *codex = nullptr,
+                   GnomeExtension *gnome = nullptr);
 
     void showAndRaise();
     void setCloseTerminatesApplication(bool enabled) { m_closeTerminatesApplication = enabled; }
@@ -45,6 +51,7 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void syncFromSettings();
@@ -61,6 +68,8 @@ private:
     void syncClaudeAutoRefreshNote(); // 2.3.4
     void updateIntegrationAvailability(); // both integrations' status lines
     void syncCodex();
+    void syncGnomeExtension();
+    void fitWidthToContents();
     QString integrationAvailability(const ProviderIntegration *integration, const QString &adapter,
                                     const QString &provider, const QString &foundKey) const;
     QStringList claudeEnableArguments() const;
@@ -104,6 +113,16 @@ private:
     QLabel *m_metricsBarCount = nullptr;
     QPushButton *m_checkDependencies = nullptr;
     QLabel *m_dependencyReport = nullptr;
+
+    QScrollArea *m_scroll = nullptr;
+
+    GnomeExtension *m_gnome = nullptr;
+    QGroupBox *m_gnomeBox = nullptr;
+    QLabel *m_gnomeNotice = nullptr; // yellow: something is left to do
+    QLabel *m_gnomeStatus = nullptr;
+    QPushButton *m_gnomeToggle = nullptr;
+    QPushButton *m_gnomeLogout = nullptr;
+    QLabel *m_gnomeError = nullptr;
 
     ProviderIntegration *m_claude = nullptr;
     bool m_claudeMigrated = false;

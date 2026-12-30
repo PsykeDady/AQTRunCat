@@ -14,11 +14,23 @@ va provata e poi aggiunta a `shell-version`.
 ## 1. Uso
 
 1. `./install.sh` (o `--local`): se trova GNOME 51 installa anche l'estensione.
-2. Uscire e rientrare nella sessione: su Wayland GNOME cerca le estensioni
-   nuove solo al login.
-3. `gnome-extensions enable aqtruncat@psykedady.github.io`, oppure l'app
-   *Estensioni*. L'installer non la attiva da solo, come non aggiunge il
-   widget ai pannelli di Plasma.
+2. Aprire le impostazioni di AQTRunCat e premere **Enable Extension**.
+   L'installer non la attiva da solo, come non aggiunge il widget ai pannelli
+   di Plasma.
+3. Uscire e rientrare nella sessione (pulsante **Log Out…**): su Wayland
+   GNOME cerca le estensioni nuove solo al login.
+
+In alternativa, dopo il login: `gnome-extensions enable
+aqtruncat@psykedady.github.io`, oppure l'app *Estensioni*.
+
+**Sezione *GNOME Extension* delle impostazioni** (`src/app/gnomeextension.cpp`).
+Compare solo su GNOME con l'estensione installata. Un avviso giallo dice che
+cosa manca (login, abilitazione, estensioni di GNOME tutte spente, errore,
+versione non supportata); il pulsante abilita o disabilita. Se la Shell
+conosce già l'estensione, l'effetto è immediato
+(`org.gnome.Shell.Extensions`). Prima del login la Shell la rifiuterebbe:
+la scelta è scritta con `gsettings` in `enabled-extensions` (e tolta da
+`disabled-extensions`), che GNOME legge al login.
 
 L'applicazione tray non serve: con `./install.sh -na` non parte al login. Il
 backend parte da solo via D-Bus. Dopo un aggiornamento GNOME continua a usare
@@ -86,6 +98,8 @@ standard e funzioni pure.
   bus propri (animazione, popup, gruppi, righe non sovrapposte, backend perso
   e ritrovato, tre cicli disattiva/attiva, nessun messaggio nel log). Con
   `KEEP_SCREENSHOTS=1` conserva le immagini.
+- `gnomeextension`: la sezione delle impostazioni, con una Shell e un
+  `gsettings` finti su un bus privato.
 - `installer`: rilevamento, opzioni, installazione, rimozione.
 
 I test vengono registrati solo dove esistono `gjs` e una GNOME Shell
@@ -103,14 +117,17 @@ Costo misurato per il processo `gnome-shell` (rendering software, una misura
 di 10 s per caso): circa 1,8 % di un core con il runner animato, 1,0 % con
 l'animazione spenta.
 
-**Non verificato:** la sessione GNOME reale dell'utente (login, GPU, più
-monitor, sospensione), GNOME diverso dalla 51, i pacchetti nativi costruiti
+Sessione reale dell'utente (GNOME 51, Wayland): l'estensione funziona dopo il
+login. Abilitazione dalle impostazioni prima del login: provata con una Shell
+isolata, riavviata al posto del login.
+
+**Non verificato:** più monitor, sospensione, GNOME diverso dalla 51, i pacchetti nativi costruiti
 con l'estensione.
 
 ## 7. Risoluzione dei problemi
 
 | Sintomo | Rimedio |
 |---|---|
-| `gnome-extensions enable` dice che l'estensione non esiste | uscire e rientrare nella sessione |
+| `gnome-extensions enable` dice che l'estensione non esiste | abilitarla dalle impostazioni di AQTRunCat, oppure uscire e rientrare prima di usare il comando |
 | "Backend not running" | `aqtruncatctl status`; con un prefisso non standard, aggiungere `PREFIX/share` a `XDG_DATA_DIRS` |
 | Errori dell'estensione | `journalctl --user -b -o cat _COMM=gnome-shell \| grep aqtruncat` |

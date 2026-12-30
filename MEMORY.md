@@ -962,7 +962,7 @@ sample on purpose (hot-plug) — caching not needed.
 ## 9. Tests and validation
 
 3.0.0 (2026-12-29, same PC as below): fresh Ninja Release build, 0 warnings;
-CTest **60/60** passed (new: `gnomeclient`, `gnomeshell`). Look at the
+CTest **61/61** passed (new: `gnomeclient`, `gnomeshell`, `gnomeextension`). Look at the
 extension without touching the user's session: `KEEP_SCREENSHOTS=1 ctest -R
 gnomeshell`, images in `tests/gnomeshell-home/` of the build.
 `gnome-shell --headless --unsafe-mode` gives `org.gnome.Shell.Eval` and
@@ -1843,7 +1843,12 @@ time" refers to the state when the feature was finished.
 - St/Clutter lessons: negative CSS margins break layouts; Clutter.FlowLayout
   aligns columns and under-requests height (hence `WrapBox`); actors inside a
   menu are destroyed with it.
-- Open: the user's real session, other GNOME versions, native package builds.
+- Settings section "GNOME Extension" (`src/app/gnomeextension.*`, GNOME only;
+  the user's choice instead of installer prompts): D-Bus when the Shell knows
+  the extension, else `gsettings` lists read at the next login.
+- The Settings minimum width follows its contents (`fitWidthToContents`): with
+  GNOME's fonts/Fusion 420 px cut them off.
+- Works in the user's real session. Open: other GNOME versions, native package builds.
 
 ### v2F3.3 — Dependency Advisor (2.3.3; closed 2026-12-29)
 

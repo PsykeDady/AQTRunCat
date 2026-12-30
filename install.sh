@@ -148,8 +148,9 @@ GNOME extension (3.0.0) - installed when a supported GNOME Shell is found:
   --no-gnome-extension    do not install it (removes one installed earlier by
                           this installation)
   It shows the runner and the metrics in the top bar, as the Plasma widget
-  does in a panel. Installing it does not turn it on: log out and in again
-  (GNOME looks for new extensions only at login), then
+  does in a panel. Installing it does not turn it on: open AQTRunCat
+  Settings, press "Enable Extension", then log out and in again (GNOME looks
+  for new extensions only at login). Or, after the new login:
     gnome-extensions enable aqtruncat@psykedady.github.io
   or use the Extensions application. GNOME has no tray: there the extension
   replaces the tray application, whose autostart you can turn off (-na).
@@ -1376,7 +1377,8 @@ do_install() {
         if ((had_gnome_extension)); then
             say "  GNOME keeps the version it loaded until you log out and in again."
         else
-            say "  To use it: log out and in again, then run: $GNOME_ENABLE_HINT"
+            say "  To use it: open AQTRunCat Settings, press \"Enable Extension\", then log out and in again."
+            say "  From a terminal instead, after the new login: $GNOME_ENABLE_HINT"
         fi
         if ! data_dir_searched; then
             warn "GNOME looks for extensions (and D-Bus for the backend) in XDG_DATA_DIRS=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}, which does not contain $datadir: add it to XDG_DATA_DIRS of your session, or install with the default prefix or --local"

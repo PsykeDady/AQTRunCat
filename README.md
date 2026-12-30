@@ -295,8 +295,11 @@ sampled twice. Details:
 
 When GNOME Shell 51 is found, the installer also installs the extension
 `aqtruncat@psykedady.github.io` (native packages ship it too). It does not
-turn it on: **log out and in again** (GNOME looks for new extensions only at
-login), then use the *Extensions* application or run:
+turn it on: open **AQTRunCat Settings**, press **Enable Extension**, then **log
+out and in again** (GNOME looks for new extensions only at login). The *GNOME
+Extension* section, shown only on GNOME, says what is left to do and also
+disables the extension; once GNOME has loaded it, both take effect at once.
+From a terminal, after the new login:
 
 ```bash
 gnome-extensions enable aqtruncat@psykedady.github.io

@@ -102,6 +102,17 @@ foreach(name runnerpreview settingswindow)
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endforeach()
 
+# 3.0.0: the GNOME extension section of Settings, with a fake GNOME Shell on a
+# private session bus.
+find_program(AQTRUNCAT_DBUS_RUN_SESSION dbus-run-session)
+if(AQTRUNCAT_DBUS_RUN_SESSION)
+    qt_add_executable(tst_gnomeextension tst_gnomeextension.cpp)
+    target_link_libraries(tst_gnomeextension PRIVATE aqtruncat_desktop Qt6::Test Qt6::Widgets Qt6::DBus)
+    target_compile_options(tst_gnomeextension PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME gnomeextension COMMAND ${AQTRUNCAT_DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_gnomeextension>)
+    set_tests_properties(gnomeextension PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # v2F2: Settings activation is per-session D-Bus ownership, independent from
 # the tray and backend names. Run on a private session bus.
 find_program(AQTRUNCAT_DBUS_RUN_SESSION dbus-run-session)

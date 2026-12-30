@@ -1,7 +1,8 @@
 aqtruncat (3.0.0-1) unstable; urgency=medium
 
   * Add a GNOME Shell 51 extension with the same information as the KDE
-    Plasma widget; install.sh installs it where GNOME is found.
+    Plasma widget; install.sh installs it where GNOME is found. Settings
+    enables and disables it.
 
  -- AQTRunCat maintainers <maintainers@aqtruncat.invalid>  Tue, 29 Dec 2026 18:00:00 +0100
 

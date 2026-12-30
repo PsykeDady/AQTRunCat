@@ -168,6 +168,8 @@ add_library(aqtruncat_desktop STATIC
     app/flowlayout.cpp
     app/flowlayout.h
     app/dashboardwindow.h
+    app/gnomeextension.cpp
+    app/gnomeextension.h
     app/metricsbarmodel.cpp
     app/metricsbarmodel.h
     app/metricsbarpresenter.cpp

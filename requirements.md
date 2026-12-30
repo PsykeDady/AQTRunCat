@@ -574,8 +574,7 @@ Status: COMPLETE (2.3.5, 2026-12-29). No new feature, no API/schema change.
 
 ## 3.0.0 — GNOME Support
 
-Status: COMPLETE (3.0.0, 2026-12-29); the user's real GNOME session is still
-to be checked.
+Status: COMPLETE (3.0.0, 2026-12-29); works in the user's real GNOME session.
 
 - A GNOME Shell extension of this repository (`gnome-extension/`), with no
   dependency on AppIndicator or other extensions.
@@ -587,6 +586,8 @@ to be checked.
 - Installed by `install.sh` when a supported GNOME Shell is found;
   `--gnome-extension` / `--no-gnome-extension` force or prevent it. The
   installer never enables it.
+- Settings has a GNOME-only section that says what is left to do (login,
+  enabling) and enables or disables the extension, also before the first login.
 - GNOME Shell 51 only; other versions are added once verified.
 
 Not planned here: publication on extensions.gnome.org, values in the top bar.

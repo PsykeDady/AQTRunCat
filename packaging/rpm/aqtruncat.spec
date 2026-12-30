@@ -76,7 +76,8 @@ export QT_QPA_PLATFORM=offscreen
 %changelog
 * Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.0-1
 - Add a GNOME Shell 51 extension with the same information as the KDE Plasma
-  widget; install.sh installs it where GNOME is found.
+  widget; install.sh installs it where GNOME is found. Settings enables and
+  disables it.
 
 * Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 2.3.5-1
 - Compatibility with ArchDroid (Arch Linux ARM on Android under PRoot): the

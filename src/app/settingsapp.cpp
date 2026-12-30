@@ -2,6 +2,7 @@
 
 #include "api/backendclient.h"
 #include "appsettings.h"
+#include "gnomeextension.h"
 #include "providerintegration.h"
 #include "runnerselection.h"
 #include "settingsactivation.h"
@@ -36,7 +37,8 @@ int runStandaloneSettings(QApplication &app, const aqtruncat::RunnerService &run
                                ProviderIntegration::findAdapter(QStringLiteral("aqtruncat-claude-metric")));
     ProviderIntegration codex(QStringLiteral("codex"),
                               ProviderIntegration::findAdapter(QStringLiteral("aqtruncat-codex-metric")));
-    SettingsWindow window(&settings, std::move(runnerOptions), &backend, nullptr, &claude, &codex);
+    GnomeExtension gnome;
+    SettingsWindow window(&settings, std::move(runnerOptions), &backend, nullptr, &claude, &codex, &gnome);
     window.setCloseTerminatesApplication(true);
     const aqtruncat::RunnerChoice selected = runners.choose(settings.runnerId(), defaultRunnerId);
     if (selected.runner)

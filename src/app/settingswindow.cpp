@@ -4,6 +4,7 @@
 
 #include "runnerpreviewwidget.h"
 #include "custommetricsmodel.h"
+#include "gnomeextension.h"
 #include "metricsbarmodel.h"
 #include "providerintegration.h"
 #include "custommetrics/commandmetric.h"
@@ -28,7 +29,9 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QTreeWidget>
@@ -66,11 +69,12 @@ QGroupBox *group(const QString &title, QWidget *parent)
 
 SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOption> runners,
                                CustomMetricsModel *customMetrics, QWidget *parent,
-                               ProviderIntegration *claude, ProviderIntegration *codex)
+                               ProviderIntegration *claude, ProviderIntegration *codex, GnomeExtension *gnome)
     : QWidget(parent, Qt::Tool)
     , m_settings(settings)
     , m_customMetrics(customMetrics)
     , m_runners(std::move(runners))
+    , m_gnome(gnome)
     , m_claude(claude)
     , m_codex(codex)
 {
@@ -92,6 +96,55 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
     root->setSpacing(10);
     scroll->setWidget(contents);
     outer->addWidget(scroll);
+    m_scroll = scroll;
+    contents->installEventFilter(this); // fitWidthToContents()
+
+    if (m_gnome) {
+        m_gnomeBox = group(tr("GNOME Extension"), this);
+        m_gnomeBox->setObjectName(QStringLiteral("gnomeExtensionBox"));
+        auto *gnomeLayout = new QVBoxLayout(m_gnomeBox);
+        m_gnomeNotice = new QLabel(m_gnomeBox);
+        m_gnomeNotice->setObjectName(QStringLiteral("gnomeExtensionNotice"));
+        // Own text colour too: readable with light and dark themes.
+        m_gnomeNotice->setStyleSheet(QStringLiteral(
+            "QLabel { background-color: #ffe08a; color: #3d2e00; border: 1px solid #d9a400;"
+            " border-radius: 6px; padding: 8px; }"));
+        m_gnomeStatus = new QLabel(m_gnomeBox);
+        m_gnomeStatus->setObjectName(QStringLiteral("gnomeExtensionStatus"));
+        m_gnomeError = new QLabel(m_gnomeBox);
+        m_gnomeError->setObjectName(QStringLiteral("gnomeExtensionError"));
+        for (QLabel *label : {m_gnomeNotice, m_gnomeStatus, m_gnomeError}) {
+            label->setWordWrap(true);
+            label->setTextFormat(Qt::PlainText);
+        }
+        m_gnomeError->hide();
+        m_gnomeToggle = new QPushButton(m_gnomeBox);
+        m_gnomeToggle->setObjectName(QStringLiteral("gnomeExtensionToggle"));
+        m_gnomeLogout = new QPushButton(tr("Log Out…"), m_gnomeBox);
+        m_gnomeLogout->setObjectName(QStringLiteral("gnomeExtensionLogout"));
+        gnomeLayout->addWidget(m_gnomeNotice);
+        gnomeLayout->addWidget(m_gnomeStatus);
+        auto *gnomeButtons = new QHBoxLayout;
+        gnomeButtons->addWidget(m_gnomeToggle);
+        gnomeButtons->addWidget(m_gnomeLogout);
+        gnomeButtons->addStretch();
+        gnomeLayout->addLayout(gnomeButtons);
+        gnomeLayout->addWidget(m_gnomeError);
+        root->addWidget(m_gnomeBox);
+        connect(m_gnomeToggle, &QPushButton::clicked, this, [this] {
+            m_gnomeError->hide();
+            m_gnomeToggle->setEnabled(false); // until the new state arrives
+            m_gnome->setEnabled(!m_gnome->enabled());
+        });
+        connect(m_gnomeLogout, &QPushButton::clicked, m_gnome, &GnomeExtension::requestLogout);
+        connect(m_gnome, &GnomeExtension::changed, this, [this] { syncGnomeExtension(); });
+        connect(m_gnome, &GnomeExtension::failed, this, [this](const QString &message) {
+            m_gnomeError->setText(tr("Error: %1").arg(message));
+            m_gnomeError->show();
+        });
+        syncGnomeExtension();
+        m_gnome->refresh();
+    }
 
     auto *runnerBox = group(tr("Runner"), this);
     auto *runnerLayout = new QVBoxLayout(runnerBox);
@@ -633,6 +686,69 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
     syncFromSettings();
     rebuildCustomMetrics();
     rebuildMetricsBar();
+}
+
+void SettingsWindow::syncGnomeExtension()
+{
+    using State = GnomeExtension::State;
+    const State state = m_gnome->state();
+    const bool enabled = m_gnome->enabled();
+    m_gnomeBox->setVisible(state != State::Unavailable);
+
+    QString notice;
+    QString status;
+    switch (state) {
+    case State::Unavailable:
+        return;
+    case State::LoginNeeded:
+        notice = enabled ? tr("Login needed: the extension is enabled and will appear in the top bar "
+                              "after you log out and in again.")
+                         : tr("The extension that shows AQTRunCat in GNOME's top bar is installed but not "
+                              "enabled. Enable it, then log out and in again: GNOME loads new extensions "
+                              "only at login.");
+        break;
+    case State::Off:
+        notice = tr("The extension that shows AQTRunCat in GNOME's top bar is disabled.");
+        break;
+    case State::On:
+        status = tr("Enabled: AQTRunCat is shown in GNOME's top bar.");
+        break;
+    case State::Failed:
+        notice = tr("GNOME could not run the extension: %1").arg(m_gnome->error());
+        break;
+    case State::Unsupported:
+        notice = tr("The installed extension does not support this version of GNOME.");
+        break;
+    }
+    if (!m_gnome->extensionsAllowed() && state != State::Unsupported) {
+        notice = tr("All GNOME extensions are turned off. Turn them on in the Extensions application "
+                    "to see AQTRunCat in the top bar.");
+        status.clear();
+    }
+    m_gnomeNotice->setText(notice);
+    m_gnomeNotice->setVisible(!notice.isEmpty());
+    m_gnomeStatus->setText(status);
+    m_gnomeStatus->setVisible(!status.isEmpty());
+    m_gnomeToggle->setText(enabled ? tr("Disable Extension") : tr("Enable Extension"));
+    m_gnomeToggle->setEnabled(state != State::Unsupported || enabled);
+    m_gnomeLogout->setVisible(state == State::LoginNeeded && enabled);
+}
+
+// The page scrolls only vertically: with the wider fonts and controls of some
+// desktops (GNOME: Qt's own style) its contents need more than the default
+// minimum width, and part of them would be out of view.
+void SettingsWindow::fitWidthToContents()
+{
+    const int needed = m_scroll->widget()->minimumSizeHint().width() + m_scroll->verticalScrollBar()->sizeHint().width();
+    const int available = screen() ? screen()->availableGeometry().width() : needed;
+    setMinimumWidth(std::min(std::max(420, needed), available));
+}
+
+bool SettingsWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::LayoutRequest && watched == m_scroll->widget())
+        fitWidthToContents();
+    return QWidget::eventFilter(watched, event);
 }
 
 void SettingsWindow::syncCodex()
