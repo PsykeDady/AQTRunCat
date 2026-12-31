@@ -1,8 +1,12 @@
+#include "app/cinnamonpaneltheme.h"
 #include "app/runnerpreviewwidget.h"
 #include "app/runnerpresentation.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QFile>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 namespace {
@@ -48,6 +52,56 @@ private slots:
         QCOMPARE(trayForegroundColour(dark, Qt::ColorScheme::Dark), QColor(0xfc, 0xfc, 0xfc));
         QCOMPARE(trayForegroundColour(dark, Qt::ColorScheme::Unknown), QColor(0xfc, 0xfc, 0xfc));
         QCOMPARE(trayForegroundColour(dark, Qt::ColorScheme::Light), QColor(0x20, 0x23, 0x26));
+    }
+
+    void knownPanelColourWinsOverThePalette()
+    {
+        const QColor fromPalette = trayForegroundColour();
+        setPanelTextColour(QColor(0xe1, 0xe2, 0xe3));
+        QCOMPARE(trayForegroundColour(), QColor(0xe1, 0xe2, 0xe3));
+        setPanelTextColour({});
+        QCOMPARE(trayForegroundColour(), fromPalette);
+    }
+
+    void cinnamonPanelColourComesFromTheThemeCss()
+    {
+        QVERIFY(CinnamonPanelTheme::isCinnamon("X-Cinnamon"));
+        QVERIFY(!CinnamonPanelTheme::isCinnamon("KDE"));
+        QVERIFY(!CinnamonPanelTheme::isCinnamon(""));
+
+        const auto colour = [](const char *css) { return CinnamonPanelTheme::textColourFromCss(QString::fromLatin1(css)); };
+        // As in Mint-Y: states and other properties do not count.
+        QCOMPARE(colour("stage { color: #111111; }\n"
+                        "#panel { height: 40px; /* color: red; */ color: #222222; }\n"
+                        ".applet-label { background-color: #333333; color: #e1e1e1; }\n"
+                        ".applet-label:hover, .applet-box:hover .applet-label { color: #ffffff; }"),
+                 QColor(0xe1, 0xe1, 0xe1));
+        // As in Mint-X.
+        QCOMPARE(colour(".applet-box, .other { color: rgb(74, 74, 74); }"), QColor(74, 74, 74));
+        QCOMPARE(colour(".applet-label { font-weight: bold; } .panel-top, .panel-bottom { color: rgba(255,255,255,0.9); }"),
+                 QColor(255, 255, 255));
+        QVERIFY(!colour(".applet-label { color: transparent; }").isValid());
+        QVERIFY(!colour("").isValid());
+    }
+
+    void cinnamonThemeLookup()
+    {
+        QTemporaryDir root;
+        const auto add = [&root](const QString &relative) {
+            const QString path = root.filePath(relative);
+            QDir().mkpath(QFileInfo(path).path());
+            QFile file(path);
+            return file.open(QIODevice::WriteOnly) ? path : QString();
+        };
+        const QString builtIn = add(QStringLiteral("sys/cinnamon/theme/cinnamon.css"));
+        const QString system = add(QStringLiteral("sys/themes/A/cinnamon/cinnamon.css"));
+        const QString home = root.filePath(QStringLiteral("home"));
+        const QStringList dirs{root.filePath(QStringLiteral("user")), root.filePath(QStringLiteral("sys"))};
+        QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("A"), home, dirs), system);
+        QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("cinnamon"), home, dirs), builtIn);
+        QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("missing"), home, dirs), builtIn);
+        const QString user = add(QStringLiteral("home/.themes/A/cinnamon/cinnamon.css"));
+        QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("A"), home, dirs), user);
     }
 
     void validRunnerAdvancesAtFixedPreviewRate()

@@ -50,6 +50,8 @@ public:
     explicit MetricsBarPresenter(MetricsBarTrayItemFactory factory = {}, QObject *parent = nullptr);
     ~MetricsBarPresenter() override;
 
+    // Re-renders every icon with the current trayForegroundColour().
+    void rerenderAll();
     QStringList itemIds() const;
     int iconUpdates() const { return m_iconUpdates; }
     int toolTipUpdates() const { return m_toolTipUpdates; }
@@ -88,7 +90,6 @@ private:
 
     std::unique_ptr<Entry> createEntry(const QString &id);
     void update(Entry &entry, const aqtruncat::metricsbar::Item &item, bool forceIcon);
-    void rerenderAll();
     QIcon iconFor(const aqtruncat::metricsbar::IconContent &content);
 
     MetricsBarTrayItemFactory m_factory;

@@ -604,7 +604,8 @@ The runner itself is always there and is not counted.
 - All AQTRunCat tray icons share one identity, so the tray's own per-icon
   visibility settings apply to all of them; their order is decided by the
   tray (it can change after the tray service restarts).
-- On non-KDE desktops the tray text colour follows the reported light/dark
+- On Cinnamon the tray text colour is the panel's own, read from the active
+  Cinnamon theme. On other non-KDE desktops it follows the reported light/dark
   scheme, but trays whose panel colour differs from that scheme (for example
   GNOME's always-dark top bar) can show low contrast.
 - Wayland does not let applications position windows next to the tray; the

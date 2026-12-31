@@ -16,5 +16,9 @@ QImage presentRunnerFrame(const QImage &frame, bool monochrome, const QColor &co
 // invisible on a dark panel; the palette's own Window colour is used then.
 // No colour is hard-coded.
 QColor trayForegroundColour(const QPalette &palette, Qt::ColorScheme scheme);
-// The same for the running application (QGuiApplication palette and style hints).
+// A panel text colour known from the desktop itself (cinnamonpaneltheme.h);
+// it wins over the palette. An invalid colour returns to the palette.
+void setPanelTextColour(const QColor &colour);
+// The panel text colour if known, else the above for the running application
+// (QGuiApplication palette and style hints).
 QColor trayForegroundColour();

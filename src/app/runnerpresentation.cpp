@@ -4,6 +4,10 @@
 #include <QPainter>
 #include <QStyleHints>
 
+namespace {
+QColor panelTextColour;
+}
+
 QImage presentRunnerFrame(const QImage &frame, bool monochrome, const QColor &colour)
 {
     if (!monochrome)
@@ -25,7 +29,14 @@ QColor trayForegroundColour(const QPalette &palette, Qt::ColorScheme scheme)
     return text;
 }
 
+void setPanelTextColour(const QColor &colour)
+{
+    panelTextColour = colour;
+}
+
 QColor trayForegroundColour()
 {
+    if (panelTextColour.isValid())
+        return panelTextColour;
     return trayForegroundColour(QGuiApplication::palette(), QGuiApplication::styleHints()->colorScheme());
 }

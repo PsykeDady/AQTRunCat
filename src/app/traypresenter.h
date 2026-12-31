@@ -24,6 +24,8 @@ public:
     void setRunner(const aqtruncat::Runner &runner);
 
     void showFrame(int frameIndex);
+    // Re-tints with the current trayForegroundColour().
+    void rebuildIcons();
     void setDashboardVisible(bool visible);
 
     // F6: the hover summary under the title (hoversummary.h). Sent to the
@@ -42,7 +44,6 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    void rebuildIcons();
     void trayActivated(QSystemTrayIcon::ActivationReason reason);
     void updateToolTip(bool now);
     void applyToolTip();

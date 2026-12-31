@@ -3,6 +3,7 @@
 #include "api/backendclient.h"
 #include "applicationquit.h"
 #include "appsettings.h"
+#include "cinnamonpaneltheme.h"
 #include "cli/runnercommands.h"
 #include "dashboardwindow.h"
 #include "hoversummary.h"
@@ -12,6 +13,7 @@
 #include "providerintegration.h"
 #include "runner/runneranimator.h"
 #include "runpreferences.h"
+#include "runnerpresentation.h"
 #include "runnerselection.h"
 #include "settingswindow.h"
 #include "settingsactivation.h"
@@ -93,6 +95,9 @@ int runTrayApplication(QApplication &app, const aqtruncat::RunnerService &runner
         qWarning("no system tray available yet; the icon appears when one is");
     QApplication::setQuitOnLastWindowClosed(false);
 
+    // Before the presenters: their first icons already use the colour.
+    CinnamonPanelTheme panelTheme;
+    setPanelTextColour(panelTheme.textColour());
     TrayPresenter tray;
     const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     // F4.1: the metrics, Custom Metrics (with the Claude Code/Codex
@@ -155,6 +160,11 @@ int runTrayApplication(QApplication &app, const aqtruncat::RunnerService &runner
     // item above is registered first, so hosts list the bar after it.
     MetricsBarModel metricsBar(home.toStdString());
     MetricsBarPresenter metricsBarTray;
+    QObject::connect(&panelTheme, &CinnamonPanelTheme::textColourChanged, &metricsBarTray, [&] {
+        setPanelTextColour(panelTheme.textColour());
+        tray.rebuildIcons();
+        metricsBarTray.rerenderAll();
+    });
     auto applyMetricsBarSettings = [&settings, &metricsBar] {
         metricsBar.setConfiguration(settings.metricsBarEnabled(), settings.metricsBarItems());
         metricsBar.setMetricVisibility(settings.showCpuTemperature(), settings.showGpuMemory(),

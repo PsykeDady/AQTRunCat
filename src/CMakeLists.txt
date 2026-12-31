@@ -162,6 +162,8 @@ target_compile_options(aqtruncat_runner_catalog PRIVATE -Wall -Wextra -Wpedantic
 # Desktop frontend (Qt Widgets / SNI tray): Dashboard, Settings, Metrics
 # Bar, runner presentation. Since F4.1 it consumes the backend over D-Bus.
 add_library(aqtruncat_desktop STATIC
+    app/cinnamonpaneltheme.cpp
+    app/cinnamonpaneltheme.h
     app/customsymbol.cpp
     app/customsymbol.h
     app/dashboardwindow.cpp

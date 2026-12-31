@@ -751,7 +751,7 @@ Key components:
 | Metrics Bar defaults | disabled (opt-in); items default `cpu`; ids `cpu, memory, swap, network.download, network.upload, storage.root, storage.home, disk.read, disk.write, custom:<canonical path>` | stable persisted ids |
 | Metrics Bar limit | max 3 metric items (built-in + custom); runner separate, always present, not counted | user requirement (M7) |
 | Explicit quit | `requestApplicationQuit()` = `QCoreApplication::exit(0)` for tray menus and signals | quit() is cancelled by hide-on-close windows (M8 bug) |
-| Tray foreground | palette WindowText, or palette Window when the reported colour scheme contradicts the palette; re-tint on colorSchemeChanged | non-KDE Qt themes report scheme without palette (M8); no hard-coded colours |
+| Tray foreground | palette WindowText, or palette Window when the reported colour scheme contradicts the palette; re-tint on colorSchemeChanged; on Cinnamon the panel text colour from the active theme's `cinnamon.css` wins (`cinnamonpaneltheme.*`, live through dconf's Notify signal) | Cinnamon themes the panel separately from the applications; non-KDE Qt themes report scheme without palette (M8); no hard-coded colours |
 | Qt minimum | 6.5 (Ubuntu 24.04 not supported, README warning) | user decision M8 |
 | SNI identity/order | no per-item Id hacks, no ordering hacks; host-defined | M7/M8 investigation |
 | Install layout | CMake install rules only; installer maps staged bin/ share/; manifest-based uninstall; never touches ~/.config/AQTRunCat or ~/.local/share/AQTRunCat | single source of truth, user data safety (M9) |
@@ -1344,7 +1344,7 @@ SIGTERM handler (`SigCgt` bit 15). Never clean leftovers with `pkill -f`
 19. Tray contrast on hosts whose panel colour differs from the app colour
     scheme (GNOME top bar always dark, waybar coloured tray, stalonetray dark
     without scheme) depends on the host: SNI/XEmbed do not expose the panel
-    colour. A manual light/dark tray-colour preference would be a new feature
+    colour. Cinnamon is handled (its theme CSS is read, §5). A manual light/dark tray-colour preference would be a new feature
     (open decision for the user).
 20. After a StatusNotifierWatcher restart the panel order of AQTRunCat items
     may change (parallel re-registration); restored by restarting the app.

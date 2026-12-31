@@ -235,6 +235,17 @@ nessun colore hardcoded, nessun cambiamento dove palette e schema concordano
   chiaro ritinge in tempo reale (nero → chiaro → nero); percorso KDE dell'host
   invariato (BreezeDark: testo chiaro).
 
+**Cinnamon** ha un tema del pannello separato da quello delle applicazioni
+(es. `Mint-Y-Dark-Aqua` con GTK `Mint-Y-Aqua`): palette e schema dicono
+"chiaro" e il runner restava nero sul pannello scuro. Il nome del tema non
+basta (`Mint-L` ha il pannello scuro). `CinnamonPanelTheme`
+(`src/app/cinnamonpaneltheme.*`) legge `org.cinnamon.theme name` con
+`gsettings` e prende dal suo `cinnamon.css` il colore di `.applet-label`
+(poi `.applet-box`, `.panel-bottom`, `.panel-top`, `#panel`, `stage`), che ha
+la precedenza sulla palette. I cambi di tema arrivano dal segnale D-Bus
+`Notify` di dconf. Fuori da Cinnamon, o senza colore leggibile, resta la
+regola precedente. Test: `tst_runnerpreview`.
+
 ### 6.3 Warning ripetuti per file Custom Metrics illeggibile
 
 - [OSS] Con un file esplicito reso illeggibile, Qt stampava
