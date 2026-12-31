@@ -560,7 +560,10 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
 
     connect(m_settings, &aqtruncat::AppSettings::runnerIdChanged, this, [this] { syncFromSettings(); });
     connect(m_settings, &aqtruncat::AppSettings::speedModeChanged, this, [this] { syncFromSettings(); });
-    connect(m_settings, &aqtruncat::AppSettings::networkSettingsChanged, this, [this] { syncFromSettings(); });
+    // Queued: ticking an interface ends up here, and the sync deletes the
+    // list's items, one of which is still emitting itemChanged.
+    connect(m_settings, &aqtruncat::AppSettings::networkSettingsChanged, this, [this] { syncFromSettings(); },
+            Qt::QueuedConnection);
     connect(m_settings, &aqtruncat::AppSettings::dashboardRefreshSecondsChanged, this, [this] { syncFromSettings(); });
     connect(m_settings, &aqtruncat::AppSettings::autostartEnabledChanged, this, [this] { syncFromSettings(); });
     // Queued: the change usually originates from this list's own itemChanged,

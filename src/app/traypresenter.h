@@ -50,6 +50,7 @@ private:
 
     QList<QImage> m_frames; // implicitly shared with the Runner
     bool m_monochrome = true;
+    QStringList m_symbolicNames; // icon name per frame; empty: pixmaps only (symbolictrayicons.h)
     QList<QIcon> m_icons;
     int m_frame = 0;
     QSystemTrayIcon m_tray;

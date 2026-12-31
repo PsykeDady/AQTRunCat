@@ -1,6 +1,7 @@
 #include "app/cinnamonpaneltheme.h"
 #include "app/runnerpreviewwidget.h"
 #include "app/runnerpresentation.h"
+#include "app/symbolictrayicons.h"
 
 #include <QApplication>
 #include <QDir>
@@ -102,6 +103,49 @@ private slots:
         QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("missing"), home, dirs), builtIn);
         const QString user = add(QStringLiteral("home/.themes/A/cinnamon/cinnamon.css"));
         QCOMPARE(CinnamonPanelTheme::cssPath(QStringLiteral("A"), home, dirs), user);
+    }
+
+    void symbolicTrayFramesArePublished()
+    {
+        QVERIFY(symbolictray::supported("Singularity"));
+        QVERIFY(!symbolictray::supported("KDE"));
+        QVERIFY(!symbolictray::supported("GNOME"));
+        QVERIFY(!symbolictray::supported(""));
+
+        QTemporaryDir root;
+        QDir icons(root.filePath(QStringLiteral("icons"))); // created on demand
+        QImage half(QSize(56, 36), QImage::Format_ARGB32_Premultiplied);
+        half.fill(Qt::transparent);
+        half.setPixelColor(3, 4, QColor(200, 10, 10, 128));
+        const auto first = symbolictray::publish({half, half}, icons.path());
+        QCOMPARE(first.size(), 2);
+        QVERIFY(first[0] != first[1]);
+        QVERIFY(first[0].endsWith(QStringLiteral("-symbolic")));
+        // Black with the frame's alpha: what the desktop recolours.
+        const QImage written(icons.filePath(first[0] + QStringLiteral(".symbolic.png")));
+        QCOMPARE(written.size(), half.size());
+        QCOMPARE(written.pixelColor(3, 4), QColor(0, 0, 0, 128));
+        QCOMPARE(written.pixelColor(0, 0).alpha(), 0);
+
+        // The same runner again: same names. Another one replaces the files,
+        // and only ours.
+        QCOMPARE(symbolictray::publish({half, half}, icons.path()), first);
+        QFile other(icons.filePath(QStringLiteral("other.symbolic.png")));
+        QVERIFY(other.open(QIODevice::WriteOnly));
+        half.setPixelColor(5, 5, Qt::black);
+        const auto second = symbolictray::publish({half}, icons.path());
+        QCOMPARE(second.size(), 1);
+        QVERIFY(!first.contains(second[0]));
+        QCOMPARE(icons.entryList(QDir::Files),
+                 (QStringList{second[0] + QStringLiteral(".symbolic.png"), QStringLiteral("other.symbolic.png")}));
+
+        // Not writable: the caller keeps using pixmaps.
+        QVERIFY(symbolictray::publish({half}, other.fileName()).isEmpty());
+
+        const QIcon icon = symbolictray::namedIcon(QPixmap::fromImage(half), second[0]);
+        QCOMPARE(icon.name(), second[0]);
+        QCOMPARE(QIcon(icon).availableSizes(), QList<QSize>{half.size()});
+        QCOMPARE(icon.pixmap(half.size()).toImage().pixelColor(5, 5), QColor(Qt::black));
     }
 
     void validRunnerAdvancesAtFixedPreviewRate()

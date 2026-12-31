@@ -19,7 +19,8 @@ and GNOME Shell.
 **Version 3.0.0** brings AQTRunCat to **GNOME**: a GNOME Shell 51 extension
 shows the runner in the top bar and the same information as the KDE Plasma
 widget, without a tray or other extensions. The installer adds it when it
-finds GNOME; see [GNOME Shell extension](#gnome-shell-extension).
+finds GNOME; see [GNOME Shell extension](#gnome-shell-extension). **Version 3.0.1** adds
+**Sinty OS**: the tray runner changes colour with the Sinty panel.
 
 ![Runner and Metrics Bar in the Plasma tray](docs/metrics-bar/metrics-bar-basic.png)
 
@@ -61,18 +62,42 @@ finds GNOME; see [GNOME Shell extension](#gnome-shell-extension).
 
 ## Supported systems
 
-| Distribution | Status |
-|---|---|
-| Arch Linux | supported: package (PKGBUILD) or installer; build, tests and desktop validated |
-| Fedora 44 | supported: RPM or installer; build, tests and package validated |
-| Fedora 45 (GNOME 51) | supported: installer; build and tests validated, extension validated in an isolated GNOME Shell |
-| Debian 13, Ubuntu 26.04 LTS | supported: `.deb` or installer; build, tests and package validated |
-| ArchDroid (Arch Linux ARM on Android, PRoot) | compatible since 2.3.5 with fewer metrics; build, tests and installer validated, tray in the tablet's Plasma session not verified |
-| Ubuntu 24.04 LTS | **not supported** (Qt 6.4, see below) |
+| Distribution | Status | Tested |
+|---|---|---|
+| Arch Linux | supported: package (PKGBUILD) or installer | build, tests and package; tray and widget in a real KDE Plasma 6 Wayland session |
+| Fedora 45 (GNOME 51) | supported: RPM or installer | build, tests and package; GNOME extension on the desktop |
+| Fedora 44 | supported: RPM or installer | build, tests and package, in a container |
+| Linux Mint (Cinnamon) | supported on releases with a recent enough Qt: installer | tray, panel colour and Dashboard on the desktop |
+| Ubuntu 26.04 LTS | supported: `.deb` or installer | build, tests and package, in a container; Ubuntu's GNOME desktop also tested by hand |
+| Debian 13 | supported: `.deb` or installer | build, tests and package, in a container |
+| Sinty OS (Sinty Desktop) | works since 3.0.1: experimental AppImage | tray, panel colour and Dashboard in a virtual machine, with a test AppImage |
+| ArchDroid (Arch Linux ARM on Android, PRoot) | compatible since 2.3.5 with fewer metrics | build, tests and installer; tray in the tablet's Plasma session not verified |
+| Ubuntu 24.04 LTS | **not supported** (Qt 6.4, see below) | configuration stops, as expected |
 
-Desktops: KDE Plasma 6 Wayland is the reference. Other trays implementing
-StatusNotifierItem/AppIndicator (validated: waybar) and classic X11 trays
-(validated: stalonetray) work with the limitations listed below. GNOME has
+| Desktop | How AQTRunCat appears | Tested on |
+|---|---|---|
+| KDE Plasma 6 (Wayland) | tray and native widget | Arch Linux |
+| GNOME Shell 51 | its own extension | Fedora 45 |
+| Ubuntu's GNOME desktop | the extension on GNOME Shell 51, otherwise the tray through an AppIndicator extension | Ubuntu |
+| Cinnamon | tray, in the panel theme's text colour | Linux Mint |
+| Sinty Desktop | tray, recoloured by the panel itself | Sinty OS (virtual machine) |
+| waybar, stalonetray (X11) | tray, with limitations | nested or virtual sessions |
+| XFCE, LXQt, Plasma on X11 | tray expected to work | not tested |
+
+| Fedora, GNOME | Linux Mint, Cinnamon |
+|---|---|
+| ![AQTRunCat popup in the GNOME top bar on Fedora](docs/images/fedora_gnome.png) | ![AQTRunCat in the Cinnamon tray on Linux Mint](docs/images/cinnamon_mint.png) |
+
+On Sinty OS the runner follows the panel: dark over a bright wallpaper, white
+on the black panel of a maximized window.
+
+| Sinty OS, desktop | Sinty OS, maximized window |
+|---|---|
+| ![Dark runner over a bright wallpaper on Sinty OS](docs/images/sinty_desktop.png) | ![White runner on the black panel on Sinty OS](docs/images/sinty_fullscreen.png) |
+
+KDE Plasma 6 Wayland is the reference. Trays implementing
+StatusNotifierItem/AppIndicator and classic X11 trays work with the
+limitations listed [below](#known-limitations). GNOME has
 no tray: there AQTRunCat is shown by its own extension, on GNOME Shell 51;
 on other GNOME versions the tray application runs but is not visible without
 an AppIndicator extension.
@@ -168,7 +193,15 @@ Recipes for native packages are in [`packaging/`](packaging/):
 | Fedora (RPM) | `packaging/make-source-tarball.sh ~/rpmbuild/SOURCES && rpmbuild -ba packaging/rpm/aqtruncat.spec` |
 | Debian/Ubuntu (`.deb`) | extract the source tarball, copy `packaging/debian` to `debian/`, run `dpkg-buildpackage -us -uc -b` |
 
-Flatpak and AppImage are not provided yet; the reasons are in
+`packaging/build-package.sh deb|rpm|arch|appimage OUTPUT_DIR` does all of it,
+tests included, in a disposable container (the command is at the top of the
+script). GitHub Actions runs it for every push to `main` and attaches the
+packages to the run; a version tag also prepares a draft release.
+
+The **AppImage** is experimental and meant for systems without a package,
+such as Sinty OS. Started from it, "start at login" and the Claude Code and
+Codex integrations record a temporary path that is gone at the next start:
+do not enable them there. Flatpak is not provided; the reasons are in
 [docs/installation-and-packaging.md](docs/installation-and-packaging.md).
 
 ### Build manually
@@ -608,6 +641,8 @@ The runner itself is always there and is not counted.
   Cinnamon theme. On other non-KDE desktops it follows the reported light/dark
   scheme, but trays whose panel colour differs from that scheme (for example
   GNOME's always-dark top bar) can show low contrast.
+- On Sinty Desktop the panel recolours monochrome runners, but not the Metrics
+  Bar: its values are always white, hard to read over a bright wallpaper.
 - Wayland does not let applications position windows next to the tray; the
   Dashboard and Settings are normal windows placed by the compositor.
 - The backend `aqtruncatd` stays until you log out, even with no client

@@ -1,0 +1,87 @@
+# Builds and tests the packages, only for commits of main. The packages are
+# attached to the run; a version tag (3.0.1) on main also puts them in a draft
+# release, which stays private until someone publishes it.
+name: Packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  # A tag, or a run started by hand, can point to any branch.
+  main-only:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: check
+        run: |
+          if [[ $GITHUB_REF == refs/heads/main ]] ||
+              { [[ $GITHUB_REF == refs/tags/* ]] && git merge-base --is-ancestor HEAD origin/main; }; then
+              echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::$GITHUB_REF is not on main: nothing is built"
+          fi
+
+  package:
+    needs: main-only
+    if: needs.main-only.outputs.build == 'true'
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: arch, format: arch, image: 'archlinux:latest' }
+          - { name: debian-13, format: deb, image: 'debian:13' }
+          - { name: ubuntu-26.04, format: deb, image: 'ubuntu:26.04' }
+          - { name: fedora-44, format: rpm, image: 'fedora:44' }
+          - { name: fedora-45, format: rpm, image: 'fedora:45' }
+          - { name: appimage, format: appimage, image: 'debian:13' }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, test and install
+        shell: bash
+        run: packaging/build-package.sh ${{ matrix.format }} dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must be the project version
+        run: |
+          version=$(sed -n 's/^ *VERSION \([0-9][0-9.]*\)$/\1/p' CMakeLists.txt | head -n1)
+          test "$version" = "$TAG"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the draft release
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS
+          gh release create "$TAG" --draft --verify-tag --title "AQTRunCat $TAG" --generate-notes -- *

@@ -3,6 +3,14 @@
 > **Aggiornamento 3.0.0:** su GNOME Shell 51 AQTRunCat è mostrato dalla propria
 > estensione, vedi [gnome-extension.md](gnome-extension.md). Le righe su GNOME
 > qui sotto riguardano la sola applicazione tray, alla data del documento.
+>
+> **Aggiornamento 3.0.1:** prove dell'utente su desktop reali, con schermate in
+> `docs/images/`: Linux Mint con Cinnamon (`cinnamon_mint.png`), Fedora con
+> GNOME (`fedora_gnome.png`), Sinty OS in macchina virtuale con un AppImage di
+> prova (`sinty_desktop.png`, `sinty_fullscreen.png`; §6.2). Provato anche su
+> Ubuntu con GNOME, senza schermata. Corretta la
+> compilazione con Qt 6.8 (Debian 13), rotta da `Q_STATIC_LOGGING_CATEGORY`
+> (Qt 6.9).
 
 Report di compatibilità, robustezza e prestazioni dell'implementazione Qt/Linux
 generica (QSystemTrayIcon → StatusNotifierItem, finestre Qt Widgets). M8 non
@@ -245,6 +253,21 @@ basta (`Mint-L` ha il pannello scuro). `CinnamonPanelTheme`
 la precedenza sulla palette. I cambi di tema arrivano dal segnale D-Bus
 `Notify` di dconf. Fuori da Cinnamon, o senza colore leggibile, resta la
 regola precedente. Test: `tst_runnerpreview`.
+
+**Sinty** (Singularity, 3.0.1) cambia il colore del testo del pannello secondo
+ciò che ha dietro: bianco di norma e con finestre massimizzate o a schermo
+intero (barra nera), `#1a1a1a` sopra uno sfondo chiaro. Non lo comunica alle
+applicazioni, quindi nessun colore scelto da noi resta leggibile. Ricolora
+però le icone *symbolic* indicate per nome. Con `XDG_CURRENT_DESKTOP`
+`Singularity` o `Sinty`, `src/app/symbolictrayicons.*` scrive i fotogrammi dei
+runner monocromatici in `$XDG_DATA_HOME/icons/aqtruncat-tray-*.symbolic.png` e
+l'icona della tray li cita in `IconName`. I file del runner precedente vengono
+rimossi. Limiti: la Metrics Bar resta fatta di pixmap, in bianco, poco
+leggibile su uno sfondo chiaro; alla prima apparizione di un runner Sinty può
+impiegare qualche secondo a vedere i file nuovi. I runner a colori non
+cambiano. Test: `tst_runnerpreview::symbolicTrayFramesArePublished`.
+Verificato dall'utente in macchina virtuale (2026-12-31): runner scuro sopra
+uno sfondo chiaro, bianco sulla barra nera.
 
 ### 6.3 Warning ripetuti per file Custom Metrics illeggibile
 

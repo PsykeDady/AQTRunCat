@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        3.0.0
+Version:        3.0.1
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -17,6 +17,8 @@ BuildRequires:  desktop-file-utils
 # glib-compile-schemas, for the GNOME Shell extension
 BuildRequires:  glib2
 BuildRequires:  dejavu-sans-fonts
+# dbus-run-session, for the tests
+BuildRequires:  dbus-daemon
 Requires:       hicolor-icon-theme
 # F4.1: the backend lives on the D-Bus session bus (activated on demand).
 Requires:       dbus
@@ -74,6 +76,12 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Thu Dec 31 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.1-1
+- Sinty desktop: the monochrome tray runner follows the panel's text
+  colour.
+- Settings: fix a crash when a network interface is selected.
+- Build again with Qt 6.8 (Debian 13).
+
 * Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.0-1
 - Add a GNOME Shell 51 extension with the same information as the KDE Plasma
   widget; install.sh installs it where GNOME is found. Settings enables and

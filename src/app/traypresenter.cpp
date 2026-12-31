@@ -3,6 +3,7 @@
 #include "applicationquit.h"
 #include "hoversummary.h"
 #include "runnerpresentation.h"
+#include "symbolictrayicons.h"
 
 #include <QApplication>
 #include <QPalette>
@@ -49,6 +50,9 @@ void TrayPresenter::setRunner(const aqtruncat::Runner &runner)
     m_frames = runner.frames;
     m_monochrome = runner.monochrome;
     m_frame = 0;
+    m_symbolicNames.clear();
+    if (m_monochrome && symbolictray::supported(qgetenv("XDG_CURRENT_DESKTOP")))
+        m_symbolicNames = symbolictray::publish(m_frames, symbolictray::iconsDirectory());
     rebuildIcons();
     m_runnerName = runner.displayName;
     updateToolTip(true);
@@ -108,8 +112,9 @@ void TrayPresenter::rebuildIcons()
     // host scales them into its slot.
     const QColor color = trayForegroundColour();
     m_icons.clear();
-    for (const QImage &frame : std::as_const(m_frames)) {
-        m_icons.append(QIcon(QPixmap::fromImage(presentRunnerFrame(frame, m_monochrome, color))));
+    for (qsizetype i = 0; i < m_frames.size(); ++i) {
+        const QPixmap pixmap = QPixmap::fromImage(presentRunnerFrame(m_frames[i], m_monochrome, color));
+        m_icons.append(m_symbolicNames.isEmpty() ? QIcon(pixmap) : symbolictray::namedIcon(pixmap, m_symbolicNames[i]));
     }
     if (!m_icons.isEmpty())
         m_tray.setIcon(m_icons[qBound(0, m_frame, int(m_icons.size()) - 1)]);

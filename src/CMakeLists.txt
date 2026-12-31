@@ -188,6 +188,8 @@ add_library(aqtruncat_desktop STATIC
     app/settingsapp.h
     app/settingswindow.cpp
     app/settingswindow.h
+    app/symbolictrayicons.cpp
+    app/symbolictrayicons.h
     app/traypresenter.cpp
     app/traypresenter.h)
 target_link_libraries(aqtruncat_desktop PUBLIC aqtruncat_api aqtruncat_engine aqtruncat_runner_catalog Qt6::Widgets)

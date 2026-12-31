@@ -1,10 +1,18 @@
-# MEMORY.md — AQTRunCat maintainer notes (3.0.0)
+# MEMORY.md — AQTRunCat maintainer notes (3.0.1)
 
 > Audience: an AI agent or developer maintaining AQTRunCat without access to
 > earlier conversations. Precedence when sources disagree: **actual
 > code/tests > this file (frozen decisions §5) > docs/ > commit messages**.
 >
-> **State (2026-12-29): AQTRunCat 3.0.0**, a GNOME Shell 51 extension in
+> **State (2026-12-31): 3.0.1 opened** on `feature/3/0/1`, Sinty OS
+> support: recolourable tray runner (`src/app/symbolictrayicons.*`,
+> docs/desktop-compatibility.md §6.2), confirmed by the user in the Sinty VM
+> (screenshots `docs/images/sinty_*.png`). Packages, experimental
+> AppImage included, are built by `packaging/build-package.sh` in containers,
+> locally and in `.github/workflows/packages.yml` (main only; not run on GitHub
+> yet). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
+> (6.9). Open: inside the AppImage, autostart and the integrations record the
+> temporary mount path (`applicationFilePath()`; `$APPIMAGE` is not used). Before it: **AQTRunCat 3.0.0**, a GNOME Shell 51 extension in
 > `gnome-extension/` with exactly the Plasmoid's information, installed by
 > `install.sh` when GNOME is found (§13b). 2.3.5 = 73169d1 was maintenance
 > (ArchDroid/PRoot, Qt 6.12, Advisor corrections; the 2.3.4 tag predates them
@@ -251,7 +259,7 @@ v2 roadmap summary (requirements.md is authoritative; revised 2026-10-28):
   `install.sh` (system /usr/local with sudo only for copies, or `--local` XDG
   without sudo; autostart ON by default; manifest-based uninstall keeping user
   data); native packages in `packaging/` (Arch PKGBUILD, Fedora RPM, Debian);
-  Flatpak/AppImage deferred. License Apache-2.0 (`LICENSE`); original icon.
+  Flatpak deferred, AppImage experimental since 3.0.1. License Apache-2.0 (`LICENSE`); original icon.
 - Runner system: generic runners, bundled `cat` (default), `coffee`,
   `walkinggoose`, `partyparrot`, `engine` (F7), `rickroll` (2.1.1), user
   runners in XDG data dir, Gallery-compatible, safe ZIP import, removal.
@@ -759,7 +767,7 @@ Key components:
 | Backend process (F4.1) | dedicated `aqtruncatd`, single instance by bus name (DoNotQueue, no replacement), D-Bus activation + start fallback next to the client, lives until logout/SIGTERM, not stopped by the last client | user-approved option B; Plasmoid/CLI need it without a tray |
 | Public API (F4.1) | `io.github.psykedady.AQTRunCat1` at `/io/github/psykedady/AQTRunCat`, JSON strings, api 1 in the interface name, additive changes raise `schema`; deltas with generation+1, clients resync on gaps | stable contract for third-party clients |
 | API safety (F4.1) | no method runs client-supplied commands; integrations take known ids + fixed adapter args; no credentials/provider files/env exposed | security requirement |
-| Packages | Arch/RPM/DEB recipes in packaging/, versions checked by ctest `packaging-versions`; Flatpak/AppImage deferred | M9 evaluation |
+| Packages | Arch/RPM/DEB recipes in packaging/, versions checked by ctest `packaging-versions`; Flatpak deferred, AppImage experimental (3.0.1) | M9 evaluation |
 | Plasmoid form (F4.2) | QML-only Plasma package, no C++ plugin, D-Bus via `org.kde.plasma.workspace.dbus`, async calls only | a native plugin is not found by plasmashell from /usr/local or --local; no native code in plasmashell |
 | Plasmoid role (F4.2) | frontend only: no sampling, provider files, commands, scheduler or own settings store; shared settings via SetSetting & co. (immediate), widget options in Plasma's KConfig only | single engine (F4.1); no competing configuration |
 | Runner catalogue (F4.2) | `GetRunners`/capability `runners`, schema 1, frames as absolute files + `sequence`, `selected` = tray's start-up fallback; bundled runners also installed as files; QtGui kept out of aqtruncat_api/aqtruncatctl | no frames over IPC; generic for non-Qt clients |

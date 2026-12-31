@@ -18,6 +18,7 @@
 #include "settingswindow.h"
 #include "settingsactivation.h"
 #include "snapshotthrottle.h"
+#include "symbolictrayicons.h"
 #include "traypresenter.h"
 
 #include <QApplication>
@@ -97,7 +98,10 @@ int runTrayApplication(QApplication &app, const aqtruncat::RunnerService &runner
 
     // Before the presenters: their first icons already use the colour.
     CinnamonPanelTheme panelTheme;
-    setPanelTextColour(panelTheme.textColour());
+    // Sinty: white is its panel's text colour except over a bright wallpaper;
+    // for what cannot be a symbolic icon (Metrics Bar).
+    setPanelTextColour(symbolictray::supported(qgetenv("XDG_CURRENT_DESKTOP")) ? QColor(Qt::white)
+                                                                             : panelTheme.textColour());
     TrayPresenter tray;
     const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     // F4.1: the metrics, Custom Metrics (with the Claude Code/Codex

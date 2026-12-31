@@ -49,8 +49,15 @@ TESTED**, **NOT APPLICABLE**. Evidenze: **[OSS]** eseguito/misurato,
 | RPM Fedora (`packaging/rpm/aqtruncat.spec`) | SUPPORTED | [OSS] `rpmbuild` con `%check`, `rpmlint`, `dnf install/remove` in Fedora 44 |
 | `.deb` Debian/Ubuntu (`packaging/debian/`) | SUPPORTED | [OSS] `dpkg-buildpackage` con test, `lintian`, `apt install/purge` in Debian 13 e Ubuntu 26.04 |
 | Flatpak | DEFERRED | §8 |
-| AppImage | DEFERRED | §9 |
+| AppImage | SPERIMENTALE (3.0.1) | §9 |
 | Ubuntu 24.04 LTS | NOT APPLICABLE | Qt 6.4.2 < 6.5 (§6) |
+
+**Build automatica (3.0.1):** `.github/workflows/packages.yml` esegue
+`packaging/build-package.sh` nei container Arch, Debian 13, Ubuntu 26.04,
+Fedora 44 e 45, solo per commit di `main`: compila, esegue i test, installa e
+avvia il pacchetto. Un tag di versione su `main` prepara anche una release in
+bozza. Le build girano come utente normale: root può leggere i file che alcuni
+test rendono illeggibili.
 
 
 ## 2. Layout di installazione
@@ -206,7 +213,7 @@ ferma con un messaggio esplicito e `install.sh` riconosce Ubuntu 24.04 e
 rimanda al README. Il pacchetto `.deb` dipende da `qt6-base-dev (>= 6.5)` in
 build e, a runtime, dalle versioni calcolate da `dpkg-shlibdeps`; non viene
 abbassato nulla per Ubuntu 24.04. Un pacchetto self-contained con Qt incluso
-sarebbe l'unica via (AppImage, §9: DEFERRED).
+sarebbe l'unica via (AppImage, §9: sperimentale).
 
 ## 7. Pacchetti nativi
 
@@ -245,7 +252,14 @@ Conclusione: un Flatpak corretto richiede modifiche funzionali (portale
 autostart, gestione percorsi sandbox per Custom Metrics e storage) o permessi
 che annullano la sandbox. Rimandato alla roadmap post-M9.
 
-## 9. AppImage — DEFERRED
+## 9. AppImage — sperimentale (3.0.1)
+
+Dalla 3.0.1 `packaging/build-package.sh appimage` produce un AppImage x86_64
+(`packaging/appimage/`) con Qt di Debian 13, pensato per Sinty OS, dove non si
+possono installare pacchetti. `AppRun` è un programma compilato: non serve una
+shell sull'host. Restano aperti i limiti qui sotto; in particolare avvio
+automatico e integrazioni Claude Code/Codex registrano il percorso temporaneo
+del mount. Valutazione originale (M9):
 
 | Aspetto | Valutazione |
 |---|---|
@@ -255,7 +269,7 @@ che annullano la sandbox. Rimandato alla roadmap post-M9.
 | Portabilità | richiede una build su una base glibc vecchia con Qt ≥ 6.5 compilato appositamente |
 | Desktop integration / uninstall | manuali o tramite strumenti esterni (appimaged) |
 
-Conclusione: rimandato; sarebbe anche l'unica via per Ubuntu 24.04, ma con le
+Conclusione di M9: rimandato; sarebbe anche l'unica via per Ubuntu 24.04, ma con le
 regressioni sopra non può essere dichiarato supportato.
 
 ## 10. Matrice install / reinstall / uninstall
@@ -334,7 +348,7 @@ regressioni sopra non può essere dichiarato supportato.
 
 ## 14. Limitazioni
 
-1. Flatpak e AppImage: DEFERRED (§8, §9).
+1. Flatpak: DEFERRED (§8). AppImage: sperimentale, senza avvio automatico (§9).
 2. Nessun URL pubblico né Maintainer reale: da impostare prima di pubblicare
    AUR/COPR/PPA (segnaposto `.invalid`).
 3. AppStream metainfo non fornito (serve un ID applicazione stabile e una

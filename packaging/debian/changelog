@@ -1,3 +1,12 @@
+aqtruncat (3.0.1-1) unstable; urgency=medium
+
+  * Sinty desktop: the monochrome tray runner follows the panel's text
+    colour.
+  * Settings: fix a crash when a network interface is selected.
+  * Build again with Qt 6.8 (Debian 13).
+
+ -- AQTRunCat maintainers <maintainers@aqtruncat.invalid>  Thu, 31 Dec 2026 18:00:00 +0100
+
 aqtruncat (3.0.0-1) unstable; urgency=medium
 
   * Add a GNOME Shell 51 extension with the same information as the KDE

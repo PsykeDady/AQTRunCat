@@ -34,6 +34,10 @@ check() { # check DESCRIPTION COMMAND...
     if "$@"; then pass; else fail "$description"; fi
 }
 
+# A sleep that still works when copied under another name: where coreutils is
+# one program for all commands (Ubuntu 26.04), only the GNU one does.
+real_sleep=$(command -v gnusleep || command -v sleep)
+
 # A fake sudo that records any call: --local and writable prefixes must never use it.
 mkdir -p "$work/fakebin"
 cat > "$work/fakebin/sudo" <<EOF
@@ -529,7 +533,7 @@ rm -rf "$other_widget" "$layout"
 # A fake plasmashell of this user: a copy of sleep, so that its process name
 # is the one the installer is told to look for.
 mkdir -p "$work/fakeplasma"
-cp -- "$(command -v sleep)" "$work/fakeplasma/fakeplasmashell"
+cp -- "$real_sleep" "$work/fakeplasma/fakeplasmashell"
 start_fake_plasma() {
     "$work/fakeplasma/fakeplasmashell" 600 &
     started+=("$!")
@@ -655,9 +659,9 @@ capture --local --build-dir="$build_dir" -na
 check "install for the running-instance checks" test "$rc" -eq 0
 # Same process name, other program; and "aqtruncat" only in a command line.
 mkdir -p "$work/decoy"
-cp /bin/sleep "$work/decoy/aqtruncat"
+cp -- "$real_sleep" "$work/decoy/aqtruncat"
 start "$work/decoy/aqtruncat" 300; decoy=$last
-start bash -c 'exec -a aqtruncat sleep 300'; decoy_args=$last
+start bash -c 'exec -a aqtruncat "$1" 300' bash "$real_sleep"; decoy_args=$last
 # A real AQTRunCat of this installation (the metrics monitor needs no display).
 start env HOME="$home" "$bin" metrics --watch; app=$last
 check "the test instance runs" running_from "$app" "$bin"

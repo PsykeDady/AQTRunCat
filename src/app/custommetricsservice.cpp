@@ -29,7 +29,8 @@ using namespace aqtruncat::custommetrics;
 
 // v2F1.3: one line when a source starts failing (or fails differently) and
 // one when it recovers; never per run, never the command's output.
-Q_STATIC_LOGGING_CATEGORY(lcCustomMetrics, "aqtruncat.custommetrics", QtInfoMsg)
+// Not Q_STATIC_LOGGING_CATEGORY: it needs Qt 6.9, Debian 13 has 6.8.
+static Q_LOGGING_CATEGORY(lcCustomMetrics, "aqtruncat.custommetrics", QtInfoMsg)
 
 namespace {
 // The first non-empty stderr line, bounded: enough to say why, without
