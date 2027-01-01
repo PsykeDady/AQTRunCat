@@ -27,6 +27,8 @@ public:
     // Re-tints with the current trayForegroundColour().
     void rebuildIcons();
     void setDashboardVisible(bool visible);
+    // Something else shows the runner (cutefishbar.h): no tray icon meanwhile.
+    void setSuppressed(bool suppressed);
 
     // F6: the hover summary under the title (hoversummary.h). Sent to the
     // tray only when the text changes, together with the next frame.
@@ -34,9 +36,12 @@ public:
 
     const QMenu &menu() const { return m_menu; }
     QString toolTip() const { return m_tray.toolTip(); }
+    // The tooltip as it is meant now; toolTip() may follow a little later.
+    QString fullToolTip() const { return m_toolTip; }
     int toolTipUpdates() const { return m_toolTipUpdates; }
 
 signals:
+    void fullToolTipChanged();
     void dashboardToggleRequested();
     void settingsRequested();
 
@@ -53,6 +58,7 @@ private:
     QStringList m_symbolicNames; // icon name per frame; empty: pixmaps only (symbolictrayicons.h)
     QList<QIcon> m_icons;
     int m_frame = 0;
+    bool m_suppressed = false;
     QSystemTrayIcon m_tray;
     QMenu m_menu;
     QAction *m_dashboardAction = nullptr;

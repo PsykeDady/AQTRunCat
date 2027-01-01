@@ -21,6 +21,7 @@ Usage:
   ./install.sh [--local] [--no-build] [-A | --autostart=true | -na | --autostart=false]
                [--plasmoid | --no-plasmoid] [--restart-plasma | --no-restart-plasma]
                [--gnome-extension | --no-gnome-extension]
+               [--cutefish | --no-cutefish]
   ./install.sh [--local] -U | --uninstall
   ./install.sh -h | --help
 
@@ -57,6 +58,7 @@ Installation (default):
                            DIR/bin/aqtruncat-claude-metric, aqtruncat-codex-metric
                              (optional Claude Code / Codex integrations, off
                              until enabled in Settings > Integrations)
+                           DIR/bin/aqtruncat-cutefish (see "Cutefish" below)
                            DIR/share/aqtruncat/runners/ (bundled runners, for the Plasmoid)
                            DIR/share/plasma/plasmoids/io.github.psykedady.aqtruncat/
                              (KDE Plasma 6 widget, see "Plasma widget" below)
@@ -70,7 +72,8 @@ Installation (default):
                            DIR/share/aqtruncat/install-manifest.txt
   --local                for the current user only, no root and no sudo:
                            ${XDG_BIN_HOME:-~/.local/bin}/aqtruncat, aqtruncatd, aqtruncatctl,
-                             aqtruncat-claude-metric, aqtruncat-codex-metric
+                             aqtruncat-claude-metric, aqtruncat-codex-metric,
+                             aqtruncat-cutefish
                            ${XDG_DATA_HOME:-~/.local/share}/applications, dbus-1/services,
                              icons, man, doc, aqtruncat/runners,
                              plasma/plasmoids/io.github.psykedady.aqtruncat,
@@ -155,6 +158,17 @@ GNOME extension (3.0.0) - installed when a supported GNOME Shell is found:
   or use the Extensions application. GNOME has no tray: there the extension
   replaces the tray application, whose autostart you can turn off (-na).
 
+Cutefish (3.0.1) - built when Cutefish's toolkit (cutefish-toolkit) is found:
+  (no option)             toolkit found: the menu bar item is installed too;
+                          not found: it is left out
+  --cutefish              install it; fails without the toolkit
+  --no-cutefish           do not install it (removes one installed earlier by
+                          this installation)
+  It shows the runner (and the Metrics Bar, when on) in Cutefish's menu bar,
+  with a native panel of metrics, in place of the tray icon. Installing it does not turn it
+  on: open AQTRunCat Settings > Cutefish. The tray application runs it, so
+  keep its autostart on.
+
 Uninstallation:
   -U, --uninstall         remove the system-wide installation (prefix /usr/local
                           or --prefix=DIR)
@@ -191,6 +205,7 @@ Examples:
   ./install.sh --local -U          remove my --local installation
   ./install.sh --no-plasmoid       without the Plasma widget
   ./install.sh --no-gnome-extension
+  ./install.sh --no-cutefish
   ./install.sh --restart-plasma    update and reload a widget already shown
   ./install.sh --local --plasmoid -na
                                    only for me, with the widget, no tray autostart
@@ -227,6 +242,8 @@ plasmoid=""        # "", true or false (command line)
 plasmoid_option=""
 gnome_extension="" # "", true or false (command line)
 gnome_extension_option=""
+cutefish=""        # "", true or false (command line)
+cutefish_option=""
 restart_plasma=""  # "", true or false (command line); "" asks
 restart_plasma_option=""
 
@@ -268,6 +285,15 @@ for arg in "$@"; do
             gnome_extension=$value
             gnome_extension_option=$arg
             ;;
+        --cutefish | --no-cutefish)
+            value=true
+            [[ $arg == --no-cutefish ]] && value=false
+            if [[ -n $cutefish && $cutefish != "$value" ]]; then
+                usage_error "conflicting options: $cutefish_option and $arg"
+            fi
+            cutefish=$value
+            cutefish_option=$arg
+            ;;
         --restart-plasma | --no-restart-plasma)
             value=true
             [[ $arg == --no-restart-plasma ]] && value=false
@@ -295,6 +321,9 @@ if [[ $action == uninstall && -n $plasmoid ]]; then
 fi
 if [[ $action == uninstall && -n $gnome_extension ]]; then
     usage_error "$gnome_extension_option only applies to installation (uninstalling removes this installation's extension, if any)"
+fi
+if [[ $action == uninstall && -n $cutefish ]]; then
+    usage_error "$cutefish_option only applies to installation (uninstalling removes this installation's menu bar item, if any)"
 fi
 if [[ $action == uninstall && -n $restart_plasma ]]; then
     usage_error "$restart_plasma_option only applies to installation"
@@ -869,6 +898,34 @@ decide_gnome_extension() {
     fi
 }
 
+# --- Cutefish menu bar item (3.0.1) ---------------------------------------
+
+# install_cutefish: true | false | missing (--cutefish without the toolkit);
+# cutefish_reason: why, for the options. "Found" is the toolkit's CMake
+# package, which comes with Cutefish itself (AQTRUNCAT_CUTEFISH_TOOLKIT:
+# another CutefishToolkitConfig.cmake to look for; tests).
+install_cutefish=false
+cutefish_reason=""
+decide_cutefish() {
+    local found="" file
+    local -a candidates=(/usr{,/local}/lib{,64,/*}/cmake/CutefishToolkit/CutefishToolkitConfig.cmake)
+    [[ -z ${AQTRUNCAT_CUTEFISH_TOOLKIT:-} ]] || candidates=("$AQTRUNCAT_CUTEFISH_TOOLKIT")
+    for file in "${candidates[@]}"; do
+        [[ -f $file ]] && { found=1; break; }
+    done
+    if [[ $cutefish == false ]]; then
+        cutefish_reason="false (--no-cutefish)"
+    elif [[ -n $found ]]; then
+        install_cutefish=true
+        cutefish_reason="true (${cutefish_option:-default}: cutefish-toolkit found)"
+    elif [[ $cutefish == true ]]; then
+        install_cutefish=missing
+        cutefish_reason="requested (--cutefish) but unavailable: cutefish-toolkit not found"
+    else
+        cutefish_reason="false (default: cutefish-toolkit not found)"
+    fi
+}
+
 # --- Plasma restart (opt-in, after a widget update) -------------------------
 
 readonly PLASMA_UNIT=plasma-plasmashell.service
@@ -1124,6 +1181,7 @@ print_options() {
         option "autostart" "$autostart (${autostart_option:-default})"
         option "plasmoid" "$plasmoid_reason"
         option "gnome extension" "$gnome_extension_reason"
+        option "cutefish item" "$cutefish_reason"
         case $restart_plasma in
             true) option "restart Plasma" "true (--restart-plasma: after a widget update, if Plasma runs)" ;;
             false) option "restart Plasma" "false (--no-restart-plasma)" ;;
@@ -1182,7 +1240,10 @@ do_install() {
         local -a generator=()
         command -v ninja > /dev/null && generator=(-G Ninja) # the suggested packages install ninja, not always make
         say "Configuring and building AQTRunCat (Release) ..."
-        cmake -S "$SCRIPT_DIR" -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF > "$work/configure.log" 2>&1 ||
+        local build_cutefish=OFF
+        [[ $install_cutefish == true ]] && build_cutefish=ON
+        cmake -S "$SCRIPT_DIR" -B "$build" "${generator[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            -DAQTRUNCAT_BUILD_CUTEFISH=$build_cutefish > "$work/configure.log" 2>&1 ||
             { tail -n 30 "$work/configure.log" >&2; die "CMake configuration failed (log above). Missing packages? $(deps_command)"; }
         cmake --build "$build" --parallel > "$work/build.log" 2>&1 ||
             { tail -n 30 "$work/build.log" >&2; die "build failed (log above)"; }
@@ -1229,6 +1290,17 @@ do_install() {
         rm -rf -- "$staged_extension"
         rmdir -p -- "$stage/share/gnome-shell/extensions" 2> /dev/null || true
     fi
+
+    # Cutefish menu bar item (3.0.1): the same.
+    local staged_cutefish=$stage/bin/aqtruncat-cutefish
+    if [[ $install_cutefish == true && ! -f $staged_cutefish ]]; then
+        if [[ $cutefish == true ]]; then
+            die "--cutefish: the build in $build has no Cutefish menu bar item (an older AQTRunCat version, or built without cutefish-toolkit); nothing was changed"
+        fi
+        warn "the build in $build has no Cutefish menu bar item (an older AQTRunCat version, or built without cutefish-toolkit); installing without it"
+        install_cutefish=false
+    fi
+    [[ $install_cutefish == true ]] || rm -f -- "$staged_cutefish"
 
     # Menu entries: start the binary by its full path (bin may not be in PATH).
     local desktop
@@ -1288,7 +1360,7 @@ do_install() {
 
     # Files of a previous installation that are no longer installed.
     local -a stale=()
-    local had_plasmoid=0 had_gnome_extension=0
+    local had_plasmoid=0 had_gnome_extension=0 had_cutefish=0
     if [[ -f $manifest ]]; then
         check_manifest
         local old
@@ -1299,6 +1371,7 @@ do_install() {
         done < <(read_manifest)
         grep -qxF "$datadir/plasma/plasmoids/$PLASMOID_ID/metadata.json" "$manifest" && had_plasmoid=1
         grep -qxF "$datadir/gnome-shell/extensions/$GNOME_EXTENSION_UUID/metadata.json" "$manifest" && had_gnome_extension=1
+        grep -qxF "$bindir/aqtruncat-cutefish" "$manifest" && had_cutefish=1
         say "Updating the existing installation ($manifest)"
     fi
 
@@ -1386,6 +1459,12 @@ do_install() {
     elif ((had_gnome_extension)); then
         say "The GNOME extension of this installation was removed (GNOME forgets it at the next login)."
     fi
+    if [[ $install_cutefish == true ]]; then
+        say "Cutefish menu bar item installed: $bindir/aqtruncat-cutefish"
+        ((had_cutefish)) || say "  To turn it on: AQTRunCat Settings > Cutefish > \"Show AQTRunCat as a native item in the menu bar\"."
+    elif ((had_cutefish)); then
+        say "The Cutefish menu bar item of this installation was removed (the tray icon is used instead)."
+    fi
     if [[ $scope == local && ":$PATH:" != *":$bindir:"* ]]; then
         warn "$bindir is not in your PATH. The menu entry and autostart work anyway; to run \"aqtruncat\" from a terminal, add it to PATH yourself."
     fi
@@ -1446,10 +1525,13 @@ do_uninstall() {
 
 # --- main -----------------------------------------------------------------
 
-[[ $action != install ]] || { decide_plasmoid; decide_gnome_extension; }
+[[ $action != install ]] || { decide_plasmoid; decide_gnome_extension; decide_cutefish; }
 print_options
 if [[ $install_gnome_extension == missing ]]; then
     die "--gnome-extension: ${gnome_extension_reason##*unavailable: }; run without --gnome-extension to install AQTRunCat without it"
+fi
+if [[ $install_cutefish == missing ]]; then
+    die "--cutefish: cutefish-toolkit not found (it comes with the Cutefish desktop); run without --cutefish to install AQTRunCat without the menu bar item"
 fi
 if [[ $install_plasmoid == missing ]]; then
     say "The Plasma widget needs the Qt 6 QML modules of KDE Plasma 6. Detected: $os_name (family: $family). Install them with:"

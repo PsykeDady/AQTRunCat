@@ -56,8 +56,14 @@ void TrayPresenter::setRunner(const aqtruncat::Runner &runner)
     rebuildIcons();
     m_runnerName = runner.displayName;
     updateToolTip(true);
-    if (!m_tray.isVisible())
+    if (!m_suppressed && !m_tray.isVisible())
         m_tray.show();
+}
+
+void TrayPresenter::setSuppressed(bool suppressed)
+{
+    m_suppressed = suppressed;
+    m_tray.setVisible(!suppressed && !m_icons.isEmpty());
 }
 
 void TrayPresenter::showFrame(int frameIndex)
@@ -86,6 +92,7 @@ void TrayPresenter::updateToolTip(bool now)
     if (text == m_toolTip && !m_toolTipPending)
         return;
     m_toolTip = text;
+    emit fullToolTipChanged();
     if (now) {
         applyToolTip();
         return;

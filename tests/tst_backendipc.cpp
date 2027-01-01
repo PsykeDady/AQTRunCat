@@ -586,7 +586,7 @@ private slots:
         startBackend();
         const QJsonObject info = callObject(QStringLiteral("GetInfo"));
         QVERIFY(info.value(QStringLiteral("capabilities")).toArray().contains(QStringLiteral("custom-metrics-refresh")));
-        QCOMPARE(info.value(QStringLiteral("schema")).toInt(), 9);
+        QCOMPARE(info.value(QStringLiteral("schema")).toInt(), 10);
         const QString aId = aqtruncat::metricsbar::customId(QFileInfo(a).canonicalFilePath());
         const QString gId = aqtruncat::metricsbar::customId(QFileInfo(group + QStringLiteral("/metric.json")).canonicalFilePath());
         const QString xId = aqtruncat::metricsbar::customId(QFileInfo(group + QStringLiteral("/x/metric.json")).canonicalFilePath());
@@ -759,6 +759,11 @@ private slots:
                  QDBusMessage::ReplyMessage);
         QCOMPARE(call(QStringLiteral("SetSetting"), {QStringLiteral("metricsBarEnabled"), QStringLiteral("true")}).type(),
                  QDBusMessage::ReplyMessage);
+        log.settings.clear();
+        QCOMPARE(call(QStringLiteral("SetSetting"), {QStringLiteral("cutefishBarEnabled"), QStringLiteral("true")}).type(),
+                 QDBusMessage::ReplyMessage);
+        QTRY_VERIFY_WITH_TIMEOUT(!log.settings.isEmpty()
+                                     && log.settings.last().value(QStringLiteral("cutefishBarEnabled")).toBool(), 10000);
         QCOMPARE(call(QStringLiteral("SetSetting"), {QStringLiteral("showCpuTemperature"), QStringLiteral("false")}).type(),
                  QDBusMessage::ReplyMessage);
         QCOMPARE(call(QStringLiteral("SetSetting"), {QStringLiteral("showGpuMemory"), QStringLiteral("false")}).type(),

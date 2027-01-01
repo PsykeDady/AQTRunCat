@@ -537,7 +537,7 @@ private slots:
     // source ids back.
     void refreshResult()
     {
-        QCOMPARE(api::SchemaVersion, 9);
+        QCOMPARE(api::SchemaVersion, 10);
         custommetrics::RefreshResult result;
         result.status = custommetrics::RefreshStatus::Accepted;
         result.started = {QStringLiteral("/m/g/a/metric.json")};
@@ -597,7 +597,7 @@ private slots:
         settings.setSpeedMode(SpeedMode::SlowDown);
         const QJsonObject object = api::settingsObject(settings);
         for (const char *key : {"runnerId", "speedMode", "networkMode", "networkInterfaces", "dashboardRefreshSeconds",
-                                "autostart", "metricsBarEnabled", "metricsBarItems", "customMetricFiles",
+                                "autostart", "metricsBarEnabled", "metricsBarItems", "cutefishBarEnabled", "customMetricFiles",
                                 "gpuDevice", "fpsSource", "updatesIntervalMinutes", "updatesRemoteRefresh",
                                 "showCpuTemperature", "showGpuMemory", "showGpuTemperature", "showFps"})
             QVERIFY2(object.contains(QLatin1String(key)), key);

@@ -47,6 +47,9 @@ public:
     void setAvailableInterfaces(const std::vector<aqtruncat::metrics::InterfaceMetrics> &interfaces);
     // F5: the GPUs the backend reports, for the Metrics Bar GPU choice.
     void setAvailableGpus(const std::vector<aqtruncat::metrics::GpuDevice> &gpus);
+    // Shows the Cutefish section: the menu bar item is installed and this is
+    // a Cutefish session (CutefishBar::isAvailable()).
+    void setCutefishBarAvailable(bool available);
     bool addCustomMetricFile(const QString &path, QString *error = nullptr);
 
 protected:
@@ -107,6 +110,8 @@ private:
     QPushButton *m_reloadCustomMetrics = nullptr;   // v2F1.6
     QLabel *m_customMetricsReloadStatus = nullptr;
     QCheckBox *m_metricsBarEnabled = nullptr;
+    QWidget *m_cutefishBox = nullptr;
+    QCheckBox *m_cutefishBarEnabled = nullptr;
     QTreeWidget *m_metricsBarItems = nullptr;
     QPushButton *m_metricsBarUp = nullptr;
     QPushButton *m_metricsBarDown = nullptr;

@@ -130,6 +130,7 @@ BackendService::BackendService(Config config, QObject *parent)
         }
     });
     connect(m_settings.get(), &aqtruncat::AppSettings::displaySettingsChanged, this, &BackendService::publishSettings);
+    connect(m_settings.get(), &aqtruncat::AppSettings::cutefishBarEnabledChanged, this, &BackendService::publishSettings);
     connect(m_settings.get(), &aqtruncat::AppSettings::autostartEnabledChanged, this, [this] { applyAutostart(); });
     for (auto signal : {&aqtruncat::AppSettings::networkSettingsChanged, &aqtruncat::AppSettings::metricsBarChanged}) {
         connect(m_settings.get(), signal, this, &BackendService::publishSettings);
@@ -473,6 +474,7 @@ void BackendService::SetSetting(const QString &key, const QString &jsonValue)
             return void(fail(ErrorInvalidArgument, QStringLiteral("dashboardRefreshSeconds must be 1, 2 or 5")));
         s.setDashboardRefreshSeconds(seconds);
     } else if (key == QLatin1String("autostart") || key == QLatin1String("metricsBarEnabled")
+               || key == QLatin1String("cutefishBarEnabled")
                || key == QLatin1String("showCpuTemperature") || key == QLatin1String("showGpuMemory")
                || key == QLatin1String("showGpuTemperature") || key == QLatin1String("showFps")) {
         if (!value.isBool())
@@ -481,6 +483,8 @@ void BackendService::SetSetting(const QString &key, const QString &jsonValue)
             s.setAutostartEnabled(value.toBool());
         } else if (key == QLatin1String("metricsBarEnabled")) {
             s.setMetricsBarEnabled(value.toBool());
+        } else if (key == QLatin1String("cutefishBarEnabled")) {
+            s.setCutefishBarEnabled(value.toBool());
         } else if (key == QLatin1String("showCpuTemperature")) {
             s.setShowCpuTemperature(value.toBool());
         } else if (key == QLatin1String("showGpuMemory")) {

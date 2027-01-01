@@ -100,6 +100,7 @@ runtime: le posizioni utente vengono da `QStandardPaths` (XDG).
 | `-U`, `--uninstall` | disinstalla (system-wide; con `--local` quella locale) |
 | `--prefix=DIR` | prefix system-wide (non con `--local`; `/` rifiutato) |
 | `--dry-run` | mostra il piano senza modificare nulla |
+| `--cutefish`, `--no-cutefish` | elemento nativo nella barra di Cutefish (3.0.1): predefinito se `cutefish-toolkit` è presente, vedi [cutefish-item.md](cutefish-item.md) |
 | `--gnome-extension`, `--no-gnome-extension` | estensione GNOME Shell (3.0.0): predefinita se GNOME è supportato, vedi [gnome-extension.md](gnome-extension.md) |
 | `--build-dir=DIR` | riusa un build tree CMake (sviluppo/test) |
 | `-h`, `--help` | help completo (sintassi, layout, autostart, uninstall, requisiti, esempi) |

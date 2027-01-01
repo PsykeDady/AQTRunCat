@@ -2,6 +2,7 @@
 
 #include "api/backendclient.h"
 #include "appsettings.h"
+#include "cutefishbar.h"
 #include "gnomeextension.h"
 #include "providerintegration.h"
 #include "runnerselection.h"
@@ -39,6 +40,13 @@ int runStandaloneSettings(QApplication &app, const aqtruncat::RunnerService &run
                               ProviderIntegration::findAdapter(QStringLiteral("aqtruncat-codex-metric")));
     GnomeExtension gnome;
     SettingsWindow window(&settings, std::move(runnerOptions), &backend, nullptr, &claude, &codex, &gnome);
+    if (CutefishBar::isAvailable()) {
+        window.setCutefishBarAvailable(true);
+        QObject::connect(&settings, &aqtruncat::AppSettings::cutefishBarEnabledChanged, &window, [](bool enabled) {
+            if (enabled)
+                CutefishBar::ensureApplication();
+        });
+    }
     window.setCloseTerminatesApplication(true);
     const aqtruncat::RunnerChoice selected = runners.choose(settings.runnerId(), defaultRunnerId);
     if (selected.runner)

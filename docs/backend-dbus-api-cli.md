@@ -413,6 +413,7 @@ i client.
 | `showGpuMemory` (schema 9) | bool (visibilità globale memoria GPU) | sì |
 | `showGpuTemperature` (schema 9) | bool (visibilità globale temperatura GPU) | sì |
 | `showFps` (schema 9) | bool (visibilità globale FPS) | sì |
+| `cutefishBarEnabled` (schema 10) | bool (elemento nativo nella barra di Cutefish, vedi [cutefish-item.md](cutefish-item.md)) | sì |
 
 Propagazione:
 
@@ -495,7 +496,7 @@ Dal 2.3.2 lo schema 8 aggiunge la metrica built-in `cpu.temperature` ai
 payload `GetMetrics`/`MetricsChanged` (valore numerico in °C, unità `celsius`,
 stato standard e label del sensore in `data.sensor`). Lo schema 9 aggiunge le
 quattro preferenze globali di visibilità e lo stato di ogni campo GPU. Le
-firme D-Bus non cambiano; client più vecchi possono ignorare i campi aggiunti.
+firme D-Bus non cambiano; client più vecchi possono ignorare i campi aggiunti. Lo schema 10 aggiunge l'impostazione `cutefishBarEnabled`.
 
 Tutti gli eseguibili (`aqtruncat`, `aqtruncatd`, `aqtruncatctl`, gli
 adattatori) stampano la versione con `-v` / `--version`

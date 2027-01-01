@@ -855,6 +855,7 @@ QJsonObject settingsObject(const AppSettings &settings)
         {QStringLiteral("dashboardRefreshSeconds"), settings.dashboardRefreshSeconds()},
         {QStringLiteral("autostart"), settings.autostartEnabled()},
         {QStringLiteral("metricsBarEnabled"), settings.metricsBarEnabled()},
+        {QStringLiteral("cutefishBarEnabled"), settings.cutefishBarEnabled()},
         {QStringLiteral("metricsBarItems"), QJsonArray::fromStringList(settings.metricsBarItems())},
         {QStringLiteral("customMetricFiles"), QJsonArray::fromStringList(settings.customMetricFiles())},
         {QStringLiteral("gpuDevice"), settings.gpuDevice()},

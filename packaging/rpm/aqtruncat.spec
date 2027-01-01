@@ -81,6 +81,8 @@ export QT_QPA_PLATFORM=offscreen
   colour.
 - Settings: fix a crash when a network interface is selected.
 - Build again with Qt 6.8 (Debian 13).
+- Cutefish: a native menu bar item with a panel of metrics, built where
+  cutefish-toolkit is installed and turned on in Settings.
 
 * Tue Dec 29 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.0-1
 - Add a GNOME Shell 51 extension with the same information as the KDE Plasma

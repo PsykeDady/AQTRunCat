@@ -144,6 +144,7 @@ updates the installation in place.
 | `-U`, `--uninstall` | uninstall (add `--local` for a local installation) |
 | `--plasmoid` / `--no-plasmoid` | install the KDE Plasma 6 widget even outside Plasma (fails, with the packages to install, if Plasma 6's QML modules are missing) / never install it; by default it is installed when Plasma 6 is found |
 | `--restart-plasma` / `--no-restart-plasma` | after updating an installed widget while Plasma runs: restart Plasma so that it loads the new version / leave Plasma alone; by default the installer asks on a terminal (N) and does not restart without one |
+| `--cutefish` / `--no-cutefish` | install the native item for Cutefish's menu bar (fails without `cutefish-toolkit`) / never install it; by default it is installed when the toolkit is found |
 | `--gnome-extension` / `--no-gnome-extension` | install the GNOME Shell extension (fails without a supported GNOME Shell) / never install it; by default it is installed when GNOME Shell 51 is found |
 | `--no-build` | install the existing build in `~/.cache/aqtruncat/install-build` without compiling (must be up to date); if it is another AQTRunCat version than the sources, you are asked whether to install that previous version (y) or build the new one (N, default) |
 | `--dry-run` | show what would happen (every run starts with a summary of the effective options) |
@@ -321,6 +322,21 @@ in the popup shows its details. The widget is a client of the same backend: it
 works without the tray, next to it, or in several copies, and nothing is
 sampled twice. Details:
 [docs/plasma-widget.md](docs/plasma-widget.md).
+
+### Cutefish menu bar item
+
+On [Cutefish](https://github.com/cutefishos) the installer also builds a native
+item for the menu bar, drawn with Cutefish's own toolkit. It shows what the tray
+shows: the runner and, when the Metrics Bar is on, the metrics chosen for it. Turn it on in **AQTRunCat Settings > Cutefish**: it takes the place of
+the tray icon while the tray application runs, and the icon comes back when it
+is off or cannot run. Click it for a panel of metrics, right-click it for the
+menu. From a terminal:
+
+```sh
+aqtruncatctl settings set cutefishBarEnabled true
+```
+
+Details (in Italian): [docs/cutefish-item.md](docs/cutefish-item.md).
 
 ### GNOME Shell extension
 

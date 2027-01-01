@@ -179,7 +179,17 @@ private slots:
         settings.setCustomMetricFiles({custom, custom});
         settings.setMetricsBarEnabled(true);
         settings.setMetricsBarItems({QStringLiteral("memory")});
+        {
+            AppSettings other(QStringLiteral("cat"), path);
+            QSignalSpy changed(&other, &AppSettings::cutefishBarEnabledChanged);
+            QVERIFY(!other.cutefishBarEnabled()); // opt-in
+            settings.setCutefishBarEnabled(true);
+            QVERIFY(other.reload()); // written by another process
+            QVERIFY(other.cutefishBarEnabled());
+            QCOMPARE(changed.count(), 1);
+        }
         settings.restoreDefaults();
+        QVERIFY(!settings.cutefishBarEnabled());
         QCOMPARE(settings.runnerId(), QStringLiteral("cat"));
         QCOMPARE(settings.speedMode(), SpeedMode::Normal);
         QCOMPARE(settings.networkMode(), NetworkPolicyMode::Automatic);

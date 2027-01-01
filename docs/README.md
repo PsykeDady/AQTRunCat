@@ -54,6 +54,7 @@ service, client), `aqtruncat_desktop` (Widgets UI). Details: `MEMORY.md` §3.
 | Hover information (tooltips) | [hover-information.md](hover-information.md) |
 | KDE Plasma widget | [plasma-widget.md](plasma-widget.md) |
 | GNOME Shell extension | [gnome-extension.md](gnome-extension.md) |
+| Cutefish menu bar item | [cutefish-item.md](cutefish-item.md) |
 | Desktop compatibility (Plasma, GNOME, XFCE, …) | [desktop-compatibility.md](desktop-compatibility.md) |
 | Installation and packaging | [installation-and-packaging.md](installation-and-packaging.md) |
 | RunCat Neo upstream analysis (compatibility reference) | [upstream-runcat-neo-analysis.md](upstream-runcat-neo-analysis.md) |

@@ -166,6 +166,8 @@ add_library(aqtruncat_desktop STATIC
     app/cinnamonpaneltheme.h
     app/customsymbol.cpp
     app/customsymbol.h
+    app/cutefishbar.cpp
+    app/cutefishbar.h
     app/dashboardwindow.cpp
     app/flowlayout.cpp
     app/flowlayout.h

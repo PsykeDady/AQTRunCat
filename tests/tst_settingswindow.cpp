@@ -318,6 +318,26 @@ private slots:
         QVERIFY(settings.metricsBarEnabled());
     }
 
+    void cutefishSectionOnlyWhereAvailable()
+    {
+        QTemporaryDir temporary;
+        aqtruncat::AppSettings settings(QStringLiteral("cat"), temporary.filePath(QStringLiteral("settings.ini")));
+        SettingsWindow window(&settings, {{QStringLiteral("cat"), QStringLiteral("Cat"), aqtruncat::RunnerSource::Bundled}});
+        auto *box = child<QWidget>(window, "cutefishBox");
+        auto *enabled = child<QCheckBox>(window, "cutefishBarEnabled");
+        QVERIFY(box->isHidden());
+        window.setCutefishBarAvailable(true);
+        QVERIFY(!box->isHidden());
+        QVERIFY(!enabled->isChecked()); // opt-in
+        enabled->click();
+        QVERIFY(settings.cutefishBarEnabled());
+        settings.setCutefishBarEnabled(false); // from the item's menu
+        QVERIFY(!enabled->isChecked());
+        settings.setCutefishBarEnabled(true);
+        settings.restoreDefaults();
+        QVERIFY(!enabled->isChecked() && !settings.cutefishBarEnabled());
+    }
+
     void metricsBarLimitDisablesFurtherSelection()
     {
         QTemporaryDir temporary;

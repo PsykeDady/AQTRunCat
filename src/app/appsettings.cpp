@@ -22,6 +22,7 @@ constexpr auto AutostartKey = "desktop/autostart";
 constexpr auto CustomMetricFilesKey = "customMetrics/files";
 constexpr auto MetricsBarEnabledKey = "metricsBar/enabled";
 constexpr auto MetricsBarItemsKey = "metricsBar/items";
+constexpr auto CutefishBarEnabledKey = "cutefishBar/enabled";
 constexpr auto GpuDeviceKey = "gpu/device";
 constexpr auto FpsSourceKey = "fps/source";
 constexpr auto UpdatesIntervalKey = "updates/intervalMinutes";
@@ -175,6 +176,7 @@ void AppSettings::load()
     m_autostartEnabled = m_settings.value(QLatin1String(AutostartKey), false).toBool();
     m_customMetricFiles = normalizedCustomMetricFiles(
         m_settings.value(QLatin1String(CustomMetricFilesKey)).toStringList());
+    m_cutefishBarEnabled = m_settings.value(QLatin1String(CutefishBarEnabledKey), false).toBool();
     m_metricsBarEnabled = m_settings.value(QLatin1String(MetricsBarEnabledKey), false).toBool();
     m_metricsBarItems = m_settings.contains(QLatin1String(MetricsBarItemsKey))
         ? normalizedMetricsBarItems(m_settings.value(QLatin1String(MetricsBarItemsKey)).toStringList())
@@ -287,6 +289,15 @@ void AppSettings::setMetricsBarEnabled(bool enabled)
     emit metricsBarChanged();
 }
 
+void AppSettings::setCutefishBarEnabled(bool enabled)
+{
+    if (enabled == m_cutefishBarEnabled)
+        return;
+    m_cutefishBarEnabled = enabled;
+    write(QLatin1String(CutefishBarEnabledKey), enabled);
+    emit cutefishBarEnabledChanged(enabled);
+}
+
 void AppSettings::setMetricsBarItems(QStringList ids)
 {
     ids = normalizedMetricsBarItems(std::move(ids));
@@ -378,6 +389,7 @@ bool AppSettings::reload()
     const QStringList customFiles = m_customMetricFiles;
     const bool barEnabled = m_metricsBarEnabled;
     const QStringList barItems = m_metricsBarItems;
+    const bool cutefishBar = m_cutefishBarEnabled;
     const QString gpu = m_gpuDevice;
     const QString fps = m_fpsSource;
     const int interval = m_updatesIntervalMinutes;
@@ -417,6 +429,10 @@ bool AppSettings::reload()
         changed = true;
         emit metricsBarChanged();
     }
+    if (cutefishBar != m_cutefishBarEnabled) {
+        changed = true;
+        emit cutefishBarEnabledChanged(m_cutefishBarEnabled);
+    }
     if (gpu != m_gpuDevice || fps != m_fpsSource || interval != m_updatesIntervalMinutes
         || remote != m_updatesRemoteRefresh) {
         changed = true;
@@ -436,7 +452,7 @@ void AppSettings::restoreDefaults()
     // registrations: removing a producer is a separate, deliberate action.
     for (const char *key : {RunnerKey, SpeedKey, NetworkModeKey, NetworkInterfacesKey,
                             RefreshKey, AutostartKey, MetricsBarEnabledKey, MetricsBarItemsKey,
-                            GpuDeviceKey, FpsSourceKey, UpdatesIntervalKey, UpdatesRemoteKey,
+                            CutefishBarEnabledKey, GpuDeviceKey, FpsSourceKey, UpdatesIntervalKey, UpdatesRemoteKey,
                             ShowCpuTemperatureKey, ShowGpuMemoryKey, ShowGpuTemperatureKey, ShowFpsKey})
         m_settings.remove(QLatin1String(key));
     m_settings.sync();
@@ -448,6 +464,7 @@ void AppSettings::restoreDefaults()
     m_autostartEnabled = false;
     m_metricsBarEnabled = false;
     m_metricsBarItems = defaultMetricsBarItems();
+    m_cutefishBarEnabled = false;
     m_gpuDevice = QStringLiteral("auto");
     m_fpsSource = QStringLiteral("mangohud");
     m_updatesIntervalMinutes = DefaultUpdatesInterval;
@@ -462,6 +479,7 @@ void AppSettings::restoreDefaults()
     emit dashboardRefreshSecondsChanged(m_dashboardRefreshSeconds);
     emit autostartEnabledChanged(m_autostartEnabled);
     emit metricsBarChanged();
+    emit cutefishBarEnabledChanged(m_cutefishBarEnabled);
     emit systemMetricsSettingsChanged();
     emit displaySettingsChanged();
 }

@@ -94,6 +94,13 @@ target_link_libraries(tst_desktopsettings PRIVATE aqtruncat_desktop aqtruncat_ru
 target_compile_options(tst_desktopsettings PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME desktopsettings COMMAND tst_desktopsettings)
 
+# The Cutefish menu bar item's process, with scripts in its place.
+qt_add_executable(tst_cutefishbar tst_cutefishbar.cpp)
+target_link_libraries(tst_cutefishbar PRIVATE aqtruncat_desktop Qt6::Test)
+target_compile_options(tst_cutefishbar PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME cutefishbar COMMAND tst_cutefishbar)
+set_tests_properties(cutefishbar PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
 foreach(name runnerpreview settingswindow)
     qt_add_executable(tst_${name} tst_${name}.cpp)
     target_link_libraries(tst_${name} PRIVATE aqtruncat_desktop Qt6::Test Qt6::Widgets)

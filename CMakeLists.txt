@@ -71,6 +71,18 @@ if(AQTRUNCAT_INSTALL_GNOME_EXTENSION)
     endif()
 endif()
 
+# 3.0.1: the native item in Cutefish's menu bar, only where Cutefish's toolkit
+# is installed (package cutefish-toolkit); nothing else needs it.
+option(AQTRUNCAT_BUILD_CUTEFISH "Build the Cutefish menu bar item where cutefish-toolkit is found" ON)
+if(AQTRUNCAT_BUILD_CUTEFISH)
+    find_package(CutefishToolkit QUIET CONFIG)
+    if(CutefishToolkit_FOUND)
+        add_subdirectory(cutefish)
+    else()
+        message(STATUS "cutefish-toolkit not found: the Cutefish menu bar item is not built")
+    endif()
+endif()
+
 add_subdirectory(src)
 if(BUILD_TESTING)
     enable_testing()

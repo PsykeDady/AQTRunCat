@@ -99,6 +99,22 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
     m_scroll = scroll;
     contents->installEventFilter(this); // fitWidthToContents()
 
+    // First, as the GNOME section: what this desktop adds.
+    m_cutefishBox = group(tr("Cutefish"), this);
+    m_cutefishBox->setObjectName(QStringLiteral("cutefishBox"));
+    auto *cutefishLayout = new QVBoxLayout(m_cutefishBox);
+    m_cutefishBarEnabled = new QCheckBox(tr("Show AQTRunCat as a native item in the menu bar"), m_cutefishBox);
+    m_cutefishBarEnabled->setObjectName(QStringLiteral("cutefishBarEnabled"));
+    cutefishLayout->addWidget(m_cutefishBarEnabled);
+    auto *cutefishNote = new QLabel(tr("It takes the place of the tray icon and shows the same: the runner and, when "
+                                       "the Metrics Bar is on, its metrics. Click it for the panel, right-click it "
+                                       "for the menu."),
+                                    m_cutefishBox);
+    cutefishNote->setWordWrap(true);
+    cutefishLayout->addWidget(cutefishNote);
+    m_cutefishBox->hide(); // setCutefishBarAvailable()
+    root->addWidget(m_cutefishBox);
+
     if (m_gnome) {
         m_gnomeBox = group(tr("GNOME Extension"), this);
         m_gnomeBox->setObjectName(QStringLiteral("gnomeExtensionBox"));
@@ -552,6 +568,9 @@ SettingsWindow::SettingsWindow(aqtruncat::AppSettings *settings, QList<RunnerOpt
         if (!m_rebuilding)
             m_settings->setMetricsBarEnabled(checked);
     });
+    m_cutefishBarEnabled->setChecked(m_settings->cutefishBarEnabled());
+    connect(m_cutefishBarEnabled, &QCheckBox::toggled, m_settings, &aqtruncat::AppSettings::setCutefishBarEnabled);
+    connect(m_settings, &aqtruncat::AppSettings::cutefishBarEnabledChanged, m_cutefishBarEnabled, &QCheckBox::setChecked);
     connect(m_metricsBarItems, &QTreeWidget::itemChanged, this, [this] { storeMetricsBarItems(); });
     connect(m_metricsBarUp, &QPushButton::clicked, this, [this] { moveMetricsBarItem(-1); });
     connect(m_metricsBarDown, &QPushButton::clicked, this, [this] { moveMetricsBarItem(1); });
@@ -1203,6 +1222,11 @@ void SettingsWindow::applyCustomMetricEnabled(const QString &path, bool enabled)
     QMessageBox::warning(this, enabled ? tr("Cannot Enable Custom Metric") : tr("Cannot Disable Custom Metric"),
                          error.isEmpty() ? tr("The file could not be changed.") : error);
     rebuildCustomMetrics(); // back to the actual state
+}
+
+void SettingsWindow::setCutefishBarAvailable(bool available)
+{
+    m_cutefishBox->setVisible(available);
 }
 
 void SettingsWindow::rebuildMetricsBar()

@@ -98,7 +98,7 @@ mkdir -p "$work/qml-none"
 run() {
     env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 \
         LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="${QML_DIRS:-$work/qml-none}" \
-        AQTRUNCAT_GNOME_SHELL="${GNOME_SHELL:-$work/no-gnome-shell}" ${XDG_TEST_ENV:+$XDG_TEST_ENV} bash "$installer" "$@"
+        AQTRUNCAT_GNOME_SHELL="${GNOME_SHELL:-$work/no-gnome-shell}" AQTRUNCAT_CUTEFISH_TOOLKIT="${CUTEFISH_TOOLKIT:-$work/no-cutefish}" ${XDG_TEST_ENV:+$XDG_TEST_ENV} bash "$installer" "$@"
 }
 out=""
 rc=0
@@ -111,7 +111,7 @@ check "--help exits 0" test "$rc" -eq 0
 for needle in "--local" "-A, --autostart=true" "-na, --autostart=false" "-U, --uninstall" \
     "ON by default" "Never removed" "Ubuntu 24.04" "sudo is used only" "Examples:" "--no-build" \
     "aqtruncat/install-build" "--plasmoid" "--no-plasmoid" "Add or Manage Widgets" "--restart-plasma" "--no-restart-plasma" \
-    "--gnome-extension" "--no-gnome-extension" "gnome-extensions enable" \
+    "--gnome-extension" "--no-gnome-extension" "gnome-extensions enable" "--cutefish" "--no-cutefish" \
     "systemctl --user restart plasma-plasmashell" "systemctl --user start plasma-plasmashell"; do
     check "--help mentions $needle" grep -qF -- "$needle" <<< "$out"
 done
@@ -123,7 +123,8 @@ for bad in "--bogus" "-x" "--autostart=maybe" "-A -na" "--autostart=true --autos
     "-na --autostart=true" "-U -A" "--uninstall -na" "--local --prefix=/opt/x" "--prefix=relative" \
     "--prefix=/" "-U --build-dir=/tmp" "-U --no-build" "--plasmoid --no-plasmoid" "--no-plasmoid --plasmoid" \
     "-U --plasmoid" "--uninstall --no-plasmoid" "--restart-plasma --no-restart-plasma" "-U --restart-plasma" \
-    "--restart-plasma --no-plasmoid" "--gnome-extension --no-gnome-extension" "-U --gnome-extension"; do
+    "--restart-plasma --no-plasmoid" "--gnome-extension --no-gnome-extension" "-U --gnome-extension" \
+    "--cutefish --no-cutefish" "-U --no-cutefish"; do
     # shellcheck disable=SC2086 # split the option list on purpose
     capture $bad
     check "\"$bad\" is a usage error (2)" test "$rc" -eq 2
@@ -466,6 +467,33 @@ if command -v glib-compile-schemas > /dev/null; then
     capture --local -U
     check "uninstall removes the extension" test "$rc" -eq 0 -a ! -e "$gnome_extension"
 fi
+# --- Cutefish menu bar item: decision and real local installs (3.0.1) --------
+
+touch "$work/CutefishToolkitConfig.cmake"
+plan
+check "no Cutefish: menu bar item left out" grep -qF "  cutefish item     = false (default: cutefish-toolkit not found)" <<< "$out"
+CUTEFISH_TOOLKIT=$work/CutefishToolkitConfig.cmake plan
+check "Cutefish: menu bar item installed by default" grep -qF "  cutefish item     = true (default: cutefish-toolkit found)" <<< "$out"
+CUTEFISH_TOOLKIT=$work/CutefishToolkitConfig.cmake plan --no-cutefish
+check "--no-cutefish" grep -qF "  cutefish item     = false (--no-cutefish)" <<< "$out"
+plan --cutefish
+check "--cutefish without the toolkit fails" test "$rc" -eq 1
+check "--cutefish says why" grep -qF -- "--cutefish: cutefish-toolkit not found" <<< "$out"
+cutefish_bin=$home/.local/bin/aqtruncat-cutefish
+if [[ -x $build_dir/src/aqtruncat-cutefish ]]; then
+    CUTEFISH_TOOLKIT=$work/CutefishToolkitConfig.cmake capture --local --build-dir="$build_dir" -na
+    check "the Cutefish menu bar item is installed" test "$rc" -eq 0 -a -x "$cutefish_bin"
+    check "the item is in the manifest" grep -qxF "$cutefish_bin" "$manifest"
+    check "the user is told how to turn the item on" grep -qF "AQTRunCat Settings > Cutefish" <<< "$out"
+    CUTEFISH_TOOLKIT=$work/CutefishToolkitConfig.cmake capture --local --build-dir="$build_dir" -na --no-cutefish
+    check "--no-cutefish removes the installed item" test "$rc" -eq 0 -a ! -e "$cutefish_bin"
+    check "the item's removal is reported" grep -qF "Cutefish menu bar item of this installation was removed" <<< "$out"
+    capture --local -U
+else
+    CUTEFISH_TOOLKIT=$work/CutefishToolkitConfig.cmake capture --local --build-dir="$build_dir" -na --cutefish
+    check "--cutefish with a build without the item fails" test "$rc" -eq 1 -a ! -e "$cutefish_bin"
+fi
+
 check "other extensions are never touched" test -f "$other_extension/metadata.json"
 
 widget=$home/.local/share/plasma/plasmoids/io.github.psykedady.aqtruncat

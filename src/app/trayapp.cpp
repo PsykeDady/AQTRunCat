@@ -5,6 +5,7 @@
 #include "appsettings.h"
 #include "cinnamonpaneltheme.h"
 #include "cli/runnercommands.h"
+#include "cutefishbar.h"
 #include "dashboardwindow.h"
 #include "hoversummary.h"
 #include "logging.h"
@@ -179,7 +180,13 @@ int runTrayApplication(QApplication &app, const aqtruncat::RunnerService &runner
     QObject::connect(&settings, &aqtruncat::AppSettings::displaySettingsChanged, &metricsBar, applyMetricsBarSettings);
     QObject::connect(&backend, &BackendClient::systemSnapshot, &metricsBar, &MetricsBarModel::updateSystem);
     QObject::connect(&backend, &CustomMetricsModel::sourcesChanged, &metricsBar, &MetricsBarModel::updateCustom);
-    QObject::connect(&metricsBar, &MetricsBarModel::itemsChanged, &metricsBarTray, &MetricsBarPresenter::setItems);
+    // Cutefish: with the native menu bar item, the same items are shown there.
+    CutefishBar cutefishBar;
+    QObject::connect(&metricsBar, &MetricsBarModel::itemsChanged, &metricsBarTray,
+                     [&](const QList<aqtruncat::metricsbar::Item> &items) {
+                         if (!cutefishBar.isShown())
+                             metricsBarTray.setItems(items);
+                     });
     QObject::connect(&metricsBarTray, &MetricsBarPresenter::dashboardToggleRequested, &dashboard, &DashboardWindow::toggleVisible);
     QObject::connect(&metricsBarTray, &MetricsBarPresenter::refreshRequested, &backend, &CustomMetricsModel::refreshMetric);
     QObject::connect(&dashboard, &DashboardWindow::visibilityChanged, &metricsBarTray, &MetricsBarPresenter::setDashboardVisible);
@@ -195,6 +202,31 @@ int runTrayApplication(QApplication &app, const aqtruncat::RunnerService &runner
     };
     QObject::connect(&tray, &TrayPresenter::settingsRequested, &app, openSettings);
     QObject::connect(&metricsBarTray, &MetricsBarPresenter::settingsRequested, &app, openSettings);
+
+    // The native item takes the tray icons' place while it is shown, with the
+    // same content; the frames are not drawn twice then.
+    QObject::connect(&cutefishBar, &CutefishBar::shownChanged, &tray, [&](bool shown) {
+        tray.setSuppressed(shown);
+        animator.setPaused(shown);
+        metricsBarTray.setItems(shown ? QList<aqtruncat::metricsbar::Item>() : metricsBar.items());
+    });
+    QObject::connect(&cutefishBar, &CutefishBar::dashboardRequested, &dashboard, &DashboardWindow::toggleVisible);
+    QObject::connect(&cutefishBar, &CutefishBar::quitRequested, &app, [] { requestApplicationQuit(); });
+    if (CutefishBar::isAvailable()) {
+        CutefishBar::announceApplication();
+        auto updateContent = [&] {
+            if (settings.cutefishBarEnabled())
+                cutefishBar.setContent(tray.fullToolTip(), metricsBar.items());
+        };
+        auto applyEnabled = [&cutefishBar, &settings, updateContent] {
+            updateContent();
+            cutefishBar.setEnabled(settings.cutefishBarEnabled());
+        };
+        QObject::connect(&settings, &aqtruncat::AppSettings::cutefishBarEnabledChanged, &cutefishBar, applyEnabled);
+        QObject::connect(&metricsBar, &MetricsBarModel::itemsChanged, &cutefishBar, updateContent);
+        QObject::connect(&tray, &TrayPresenter::fullToolTipChanged, &cutefishBar, updateContent);
+        applyEnabled();
+    }
 
     QObject::connect(&settings, &aqtruncat::AppSettings::runnerIdChanged, &app, [&](const QString &id) {
         aqtruncat::RunnerChoice next = runners.choose(id, options.defaultRunnerId);

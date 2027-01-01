@@ -33,6 +33,8 @@ public:
     bool metricsBarEnabled() const { return m_metricsBarEnabled; }
     QStringList metricsBarItems() const { return m_metricsBarItems; }
     static QStringList defaultMetricsBarItems();
+    // The native item in Cutefish's menu bar, in place of the tray icon.
+    bool cutefishBarEnabled() const { return m_cutefishBarEnabled; }
     // F5 built-in metrics: the GPU single-GPU consumers follow ("auto" or a
     // device id), the FPS source ("mangohud" or "off"), and the update-check
     // policy (interval in minutes, 0 = off; remote metadata refresh opt-in).
@@ -64,6 +66,7 @@ public slots:
     void setCustomMetricFiles(QStringList files);
     void setMetricsBarEnabled(bool enabled);
     void setMetricsBarItems(QStringList ids);
+    void setCutefishBarEnabled(bool enabled);
     void setGpuDevice(const QString &id);
     void setFpsSource(const QString &source);
     void setUpdatesIntervalMinutes(int minutes);
@@ -86,6 +89,7 @@ signals:
     void autostartEnabledChanged(bool enabled);
     void customMetricFilesChanged(const QStringList &files);
     void metricsBarChanged();
+    void cutefishBarEnabledChanged(bool enabled);
     void systemMetricsSettingsChanged(); // settings that change backend metric collection
     void displaySettingsChanged(); // global presentation visibility preferences
 
@@ -107,6 +111,7 @@ private:
     QStringList m_customMetricFiles;
     bool m_metricsBarEnabled = false;
     QStringList m_metricsBarItems;
+    bool m_cutefishBarEnabled = false;
     QString m_gpuDevice = QStringLiteral("auto");
     QString m_fpsSource = QStringLiteral("mangohud");
     int m_updatesIntervalMinutes = 60;
