@@ -54,9 +54,10 @@ TESTED**, **NOT APPLICABLE**. Evidenze: **[OSS]** eseguito/misurato,
 
 **Build automatica (3.0.1):** `.github/workflows/packages.yml` esegue
 `packaging/build-package.sh` nei container Arch, Debian 13, Ubuntu 26.04,
-Fedora 44 e 45, solo per commit di `main`: compila, esegue i test, installa e
-avvia il pacchetto. Un tag di versione su `main` prepara anche una release in
-bozza. Le build girano come utente normale: root può leggere i file che alcuni
+Fedora 44 e 45 quando viene inviato un tag di versione che si trova su `main`:
+compila, esegue i test, installa e avvia il pacchetto, poi prepara una release
+in bozza. Un push normale non costruisce nulla; avviato a mano su `main`, il
+workflow allega solo i pacchetti all'esecuzione. Le build girano come utente normale: root può leggere i file che alcuni
 test rendono illeggibili.
 
 

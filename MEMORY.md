@@ -12,8 +12,8 @@
 > docs/desktop-compatibility.md §6.2), confirmed by the user in the Sinty VM
 > (screenshots `docs/images/sinty_*.png`). Packages, experimental
 > AppImage included, are built by `packaging/build-package.sh` in containers,
-> locally and in `.github/workflows/packages.yml` (main only; not run on GitHub
-> yet). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
+> locally and in `.github/workflows/packages.yml` (version tags on main, or by hand;
+> plain pushes build nothing; not seen running on GitHub yet). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
 > (6.9). Open: inside the AppImage, autostart and the integrations record the
 > temporary mount path (`applicationFilePath()`; `$APPIMAGE` is not used). Before it: **AQTRunCat 3.0.0**, a GNOME Shell 51 extension in
 > `gnome-extension/` with exactly the Plasmoid's information, installed by

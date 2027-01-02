@@ -1,12 +1,11 @@
-# Builds and tests the packages, only for commits of main. The packages are
-# attached to the run; a version tag (3.0.1) on main also puts them in a draft
-# release, which stays private until someone publishes it.
+# Builds and tests the packages when a version tag (3.0.1) on main is pushed, and
+# puts them in a draft release, which stays private until someone publishes it.
+# Started by hand on main, it only attaches them to the run.
 name: Packages
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
     tags: ['[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
