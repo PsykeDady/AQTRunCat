@@ -1,3 +1,10 @@
+aqtruncat (3.1.2-1) unstable; urgency=medium
+
+  * Package builds on GitHub: build every version tag, also when it is not on
+    main. No change to the programs.
+
+ -- AQTRunCat maintainers <maintainers@aqtruncat.invalid>  Sat, 02 Jan 2027 17:45:00 +0100
+
 aqtruncat (3.1.1-1) unstable; urgency=medium
 
   * Package builds on GitHub: run the containers with an init process, so the

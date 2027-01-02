@@ -1,6 +1,6 @@
-# Builds and tests the packages when a version tag (3.0.1) on main is pushed, and
-# puts them in a draft release, which stays private until someone publishes it.
-# Started by hand on main, it only attaches them to the run.
+# Builds and tests the packages when a version tag (3.0.1) is pushed, on any
+# branch, and puts them in a draft release, which stays private until someone
+# publishes it. Started by hand, on any branch, it only attaches them to the run.
 name: Packages
 
 on:
@@ -12,28 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  # A tag, or a run started by hand, can point to any branch.
-  main-only:
-    runs-on: ubuntu-latest
-    outputs:
-      build: ${{ steps.check.outputs.build }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: check
-        run: |
-          if [[ $GITHUB_REF == refs/heads/main ]] ||
-              { [[ $GITHUB_REF == refs/tags/* ]] && git merge-base --is-ancestor HEAD origin/main; }; then
-              echo "build=true" >> "$GITHUB_OUTPUT"
-          else
-              echo "build=false" >> "$GITHUB_OUTPUT"
-              echo "::notice::$GITHUB_REF is not on main: nothing is built"
-          fi
-
   package:
-    needs: main-only
-    if: needs.main-only.outputs.build == 'true'
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     container:

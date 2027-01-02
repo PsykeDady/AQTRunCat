@@ -1,10 +1,14 @@
-# MEMORY.md — AQTRunCat maintainer notes (3.1.1)
+# MEMORY.md — AQTRunCat maintainer notes (3.1.2)
 
 > Audience: an AI agent or developer maintaining AQTRunCat without access to
 > earlier conversations. Precedence when sources disagree: **actual
 > code/tests > this file (frozen decisions §5) > docs/ > commit messages**.
 >
-> **State (2027-01-02): hotfix 3.1.1** on `hotfix/3.1.1` (from 57f33f6, tag
+> **State (2027-01-02): hotfix 3.1.2** on `hotfix/3.1.2` (from d4c6157, tag
+> 3.1.1): packages.yml builds every version tag, on any branch (user's
+> decision: a hotfix must be releasable without `main`). The removed
+> `main-only` job had skipped the 3.1.1 tag with a green run. No change to
+> the programs. Before it: **hotfix 3.1.1** on `hotfix/3.1.1` (from 57f33f6, tag
 > 3.1.0): packages.yml runs the containers with `--init`. Without it the
 > runner's PID 1 (`tail`) reaps no orphans, and commandmetricsservice and
 > codexusage failed on zombie helpers, so 3.1.0 got no packages. No change
@@ -16,7 +20,7 @@
 > docs/desktop-compatibility.md §6.2), confirmed by the user in the Sinty VM
 > (screenshots `docs/images/sinty_*.png`). Packages, experimental
 > AppImage included, are built by `packaging/build-package.sh` in containers,
-> locally and in `.github/workflows/packages.yml` (version tags on main, or by hand;
+> locally and in `.github/workflows/packages.yml` (version tags on any branch, or by hand;
 > plain pushes build nothing; not seen running on GitHub yet). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
 > (6.9). Open: inside the AppImage, autostart and the integrations record the
 > temporary mount path (`applicationFilePath()`; `$APPIMAGE` is not used). Before it: **AQTRunCat 3.0.0**, a GNOME Shell 51 extension in
