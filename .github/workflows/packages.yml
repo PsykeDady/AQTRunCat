@@ -36,7 +36,11 @@ jobs:
     if: needs.main-only.outputs.build == 'true'
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
+    container:
+      image: ${{ matrix.image }}
+      # The runner's own PID 1 (tail) never reaps orphans: the helpers killed by
+      # the tests would stay zombies and count as still running.
+      options: --init
     timeout-minutes: 60
     strategy:
       fail-fast: false
