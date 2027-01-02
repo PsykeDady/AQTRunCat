@@ -1,3 +1,9 @@
+aqtruncat (4.0.0-1) unstable; urgency=medium
+
+  * Open the 4.0.0 development version; no functional change yet.
+
+ -- AQTRunCat maintainers <maintainers@aqtruncat.invalid>  Sat, 02 Jan 2027 18:00:00 +0100
+
 aqtruncat (3.1.2-1) unstable; urgency=medium
 
   * Package builds on GitHub: build every version tag, also when it is not on

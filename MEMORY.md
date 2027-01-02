@@ -1,10 +1,17 @@
-# MEMORY.md — AQTRunCat maintainer notes (3.1.2)
+# MEMORY.md — AQTRunCat maintainer notes (4.0.0)
 
 > Audience: an AI agent or developer maintaining AQTRunCat without access to
 > earlier conversations. Precedence when sources disagree: **actual
 > code/tests > this file (frozen decisions §5) > docs/ > commit messages**.
 >
-> **State (2027-01-02): hotfix 3.1.2** on `hotfix/3.1.2` (from d4c6157, tag
+> **State (2027-01-02): version moved to 4.0.0** on `develop` (user's
+> request). Version number only: no functional change, scope of 4.0.0 not
+> defined yet (ask the user; `requirements.md` has no 4.0.0 section). Changed:
+> CMakeLists, PKGBUILD, RPM spec, Debian changelog, man page, Plasmoid and GNOME
+> metadata, docs/README. The "no functional change yet" changelog entries
+> (RPM, Debian) must be replaced with the real contents before release; the
+> README "Version …" paragraph is still to be extended. Last release: 3.1.2
+> (tag on 07126be). Before it: **hotfix 3.1.2** on `hotfix/3.1.2` (from d4c6157, tag
 > 3.1.1): packages.yml builds every version tag, on any branch (user's
 > decision: a hotfix must be releasable without `main`). The removed
 > `main-only` job had skipped the 3.1.1 tag with a green run. No change to
@@ -21,7 +28,7 @@
 > (screenshots `docs/images/sinty_*.png`). Packages, experimental
 > AppImage included, are built by `packaging/build-package.sh` in containers,
 > locally and in `.github/workflows/packages.yml` (version tags on any branch, or by hand;
-> plain pushes build nothing; not seen running on GitHub yet). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
+> plain pushes build nothing; works on GitHub since 3.1.2). Qt 6.8 (Debian 13) must keep building: no `Q_STATIC_LOGGING_CATEGORY`
 > (6.9). Open: inside the AppImage, autostart and the integrations record the
 > temporary mount path (`applicationFilePath()`; `$APPIMAGE` is not used). Before it: **AQTRunCat 3.0.0**, a GNOME Shell 51 extension in
 > `gnome-extension/` with exactly the Plasmoid's information, installed by

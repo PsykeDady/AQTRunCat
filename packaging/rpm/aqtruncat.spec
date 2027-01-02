@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        3.1.2
+Version:        4.0.0
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -76,6 +76,9 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Sat Jan 02 2027 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 4.0.0-1
+- Open the 4.0.0 development version; no functional change yet.
+
 * Sat Jan 02 2027 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.1.2-1
 - Package builds on GitHub: build every version tag, also when it is not on
   main. No change to the programs.
