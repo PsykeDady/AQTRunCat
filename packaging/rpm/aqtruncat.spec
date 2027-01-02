@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        3.1.0
+Version:        3.1.1
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -76,6 +76,10 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Sat Jan 02 2027 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.1.1-1
+- Package builds on GitHub: run the containers with an init process, so the
+  tests no longer fail on zombie helpers. No change to the programs.
+
 * Sat Jan 02 2027 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.1.0-1
 - KDE Linux, also with Tokamak: the installer recognises the immutable
   system and asks for --local before building, as for any prefix on a

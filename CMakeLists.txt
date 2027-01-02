@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(AQTRunCat
-    VERSION 3.1.0
+    VERSION 3.1.1
     DESCRIPTION "A Cute Run Cat for Linux"
     LANGUAGES CXX)
 

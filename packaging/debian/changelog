@@ -1,3 +1,10 @@
+aqtruncat (3.1.1-1) unstable; urgency=medium
+
+  * Package builds on GitHub: run the containers with an init process, so the
+    tests no longer fail on zombie helpers. No change to the programs.
+
+ -- AQTRunCat maintainers <maintainers@aqtruncat.invalid>  Sat, 02 Jan 2027 17:30:00 +0100
+
 aqtruncat (3.1.0-1) unstable; urgency=medium
 
   * KDE Linux, also with Tokamak: the installer recognises the immutable
