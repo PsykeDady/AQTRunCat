@@ -20,7 +20,10 @@ and GNOME Shell.
 shows the runner in the top bar and the same information as the KDE Plasma
 widget, without a tray or other extensions. The installer adds it when it
 finds GNOME; see [GNOME Shell extension](#gnome-shell-extension). **Version 3.0.1** adds
-**Sinty OS**: the tray runner changes colour with the Sinty panel.
+**Sinty OS**: the tray runner changes colour with the Sinty panel, and a native
+item for [Cutefish's menu bar](#cutefish-menu-bar-item). **Version 3.1.0** adds **KDE Linux**, also with
+Tokamak: the installer recognises the immutable system and points to
+`--local`; the Dashboard now opens as wide as its contents need.
 
 ![Runner and Metrics Bar in the Plasma tray](docs/metrics-bar/metrics-bar-basic.png)
 
@@ -71,12 +74,13 @@ finds GNOME; see [GNOME Shell extension](#gnome-shell-extension). **Version 3.0.
 | Ubuntu 26.04 LTS | supported: `.deb` or installer | build, tests and package, in a container; Ubuntu's GNOME desktop also tested by hand |
 | Debian 13 | supported: `.deb` or installer | build, tests and package, in a container |
 | Sinty OS (Sinty Desktop) | works since 3.0.1: experimental AppImage | tray, panel colour and Dashboard in a virtual machine, with a test AppImage |
+| KDE Linux, also with Tokamak (immutable) | supported since 3.1.0: installer with `--local` only | build and tests; tray and widget on the desktop, with Tokamak |
 | ArchDroid (Arch Linux ARM on Android, PRoot) | compatible since 2.3.5 with fewer metrics | build, tests and installer; tray in the tablet's Plasma session not verified |
 | Ubuntu 24.04 LTS | **not supported** (Qt 6.4, see below) | configuration stops, as expected |
 
 | Desktop | How AQTRunCat appears | Tested on |
 |---|---|---|
-| KDE Plasma 6 (Wayland) | tray and native widget | Arch Linux |
+| KDE Plasma 6 (Wayland) | tray and native widget | Arch Linux, KDE Linux with Tokamak |
 | GNOME Shell 51 | its own extension | Fedora 45 |
 | Ubuntu's GNOME desktop | the extension on GNOME Shell 51, otherwise the tray through an AppIndicator extension | Ubuntu |
 | Cinnamon | tray, in the panel theme's text colour | Linux Mint |
@@ -94,6 +98,19 @@ on the black panel of a maximized window.
 | Sinty OS, desktop | Sinty OS, maximized window |
 |---|---|
 | ![Dark runner over a bright wallpaper on Sinty OS](docs/images/sinty_desktop.png) | ![White runner on the black panel on Sinty OS](docs/images/sinty_fullscreen.png) |
+
+On KDE Linux with Tokamak, installed with `--local`: the tray runner and the
+native Plasma widget, in the panel or on the desktop.
+
+| Tray, pointer on the runner | Plasma widget in the panel |
+|---|---|
+| ![Tray tooltip with CPU, RAM and swap on KDE Linux](docs/images/tokamak/tokamak_popup_qt6_overview.png) | ![Plasma widget popup on KDE Linux](docs/images/tokamak/tokamak_plasma_widget_open.png) |
+
+![Dashboard of the tray application on KDE Linux](docs/images/tokamak/tokamak_dashboard_qt6.png)
+
+| Adding the widget | Widget on the desktop |
+|---|---|
+| ![AQTRunCat in Plasma's widget list on KDE Linux](docs/images/tokamak/tokamak_plasma_widget_add.png) | ![Plasma widget on the desktop and in the panel on KDE Linux](docs/images/tokamak/tokamak_plasma_widget_on_desktop.png) |
 
 KDE Plasma 6 Wayland is the reference. Trays implementing
 StatusNotifierItem/AppIndicator and classic X11 trays work with the
@@ -121,11 +138,15 @@ From the source tree, as your normal user:
 ./install.sh --local    # only for you, no root: ~/.local/bin, ~/.local/share
 ```
 
+On **KDE Linux** (also with Tokamak) use `--local`: `/usr` is read-only, so a
+system-wide install is impossible. The installer recognises it, and any other
+prefix on a read-only file system, and stops before building.
+
 The installer checks the build requirements (and prints the exact package
 command for Arch, Fedora or Debian/Ubuntu if something is missing), builds a
 Release binary from scratch in `~/.cache/aqtruncat/install-build` (emptied
 first and kept afterwards) and installs it. A full build takes a minute or
-two; to install that same build again without compiling, use `--no-build`
+two, longer on machines with few cores or little memory; to install that same build again without compiling, use `--no-build`
 (it is refused, and nothing is installed, if the build is missing, from
 another source tree, not Release, or older than the sources). A system-wide install
 uses `sudo` only to copy the files; `--local` never uses it. If `sudo` refuses
@@ -668,6 +689,8 @@ The runner itself is always there and is not counted.
 - Game FPS needs MangoHud logging to a file; Intel GPUs show activity
   (time out of RC6), not per-engine utilization; update counts are only as
   fresh as the package metadata (an "out of date" note says so).
+- On KDE Linux, updates of the system image are not counted: only pacman, APT
+  and DNF packages and Flatpak are.
 - The Plasma widget starts the backend only through D-Bus activation. Its
   popup opens the shared AQTRunCat Settings window; the separate Plasma
   Configure action still edits widget-only options. The Qt Tray Plugin login

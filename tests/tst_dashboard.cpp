@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QRegularExpression>
 #include <QPointer>
@@ -406,6 +407,35 @@ private slots:
         QVERIFY(child<QWidget>(window, "customMetricsHeader")->isHidden());
         QVERIFY(child<QWidget>(window, "customMetricsContainer")->isHidden());
         QVERIFY(child<QWidget>(window, "integrationsHeader")->isHidden());
+    }
+
+    // The window is as wide as its contents need (wide fonts, other styles):
+    // no horizontal scrolling. Very long texts do not widen it without limit.
+    void opensAsWideAsItsContents()
+    {
+        const QFont previous = QApplication::font();
+        QFont wide = previous;
+        wide.setPointSizeF(previous.pointSizeF() * 1.4);
+        QApplication::setFont(wide);
+        const auto restore = qScopeGuard([previous] { QApplication::setFont(previous); });
+        DashboardWindow window("/home/alice");
+        child<QLabel>(window, "memoryDetail")->setText(QStringLiteral("1006.1 MiB / 1006.1 GiB used, and more"));
+        window.show();
+        auto *scroll = child<QScrollArea>(window, "dashboardScroll");
+        QTRY_VERIFY(window.width() > 380);
+        QTRY_COMPARE(scroll->horizontalScrollBar()->maximum(), 0);
+        window.resize(200, 500);
+        QTRY_COMPARE(scroll->horizontalScrollBar()->maximum(), 0);
+
+        // Contents that grow while the window is open.
+        const int before = window.width();
+        child<QLabel>(window, "memoryDetail")->setText(QStringLiteral("1006.1 MiB / 1006.1 GiB used, and some more"));
+        QTRY_VERIFY(window.width() > before);
+        QTRY_COMPARE(scroll->horizontalScrollBar()->maximum(), 0);
+
+        child<QLabel>(window, "memoryDetail")->setText(QString(500, u'x'));
+        QTRY_VERIFY(scroll->horizontalScrollBar()->maximum() > 0);
+        QVERIFY(window.minimumWidth() <= 640);
     }
 
     // A refresh replaces only the cards that show something new, in place:

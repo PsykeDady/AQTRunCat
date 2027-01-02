@@ -94,10 +94,16 @@ fake_qml() { # fake_qml DIR VERSION [MODULE-TO-LEAVE-OUT]
 fake_qml "$work/qml-plasma6" 6.8.0
 mkdir -p "$work/qml-none"
 
+# A generic distribution with a writable system, whatever the host is: on an
+# immutable one (KDE Linux) the default prefix is refused.
+echo 'ID=generic' > "$work/os-release-generic"
+printf '#!/bin/sh\necho rw,relatime\n' > "$work/fakebin/findmnt"
+chmod +x "$work/fakebin/findmnt"
+
 # Run the installer with a clean, temporary user environment.
 run() {
     env -i PATH="$work/fakebin:/usr/local/bin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" AQTRUNCAT_PLASMASHELL_NAME=fakeplasmashell AQTRUNCAT_PLASMA_TIMEOUT=3 \
-        LANG=C.UTF-8 AQTRUNCAT_QML_DIRS="${QML_DIRS:-$work/qml-none}" \
+        LANG=C.UTF-8 AQTRUNCAT_OS_RELEASE="$work/os-release-generic" AQTRUNCAT_QML_DIRS="${QML_DIRS:-$work/qml-none}" \
         AQTRUNCAT_GNOME_SHELL="${GNOME_SHELL:-$work/no-gnome-shell}" AQTRUNCAT_CUTEFISH_TOOLKIT="${CUTEFISH_TOOLKIT:-$work/no-cutefish}" ${XDG_TEST_ENV:+$XDG_TEST_ENV} bash "$installer" "$@"
 }
 out=""
@@ -161,7 +167,7 @@ plan -U;                  check "uninstall has no build step" test "$(grep -c '^
 family_of() { # family_of "OS-RELEASE CONTENT"
     printf '%s\n' "$1" > "$work/os-release"
     XDG_TEST_ENV="AQTRUNCAT_OS_RELEASE=$work/os-release" capture --dry-run
-    sed -n 's/.*(family: \([a-z]*\)).*/\1/p' <<< "$out"
+    sed -n 's/.*(family: \([a-z-]*\)).*/\1/p' <<< "$out"
 }
 check "Arch" test "$(family_of 'ID=arch')" = arch
 check "Manjaro (ID_LIKE=arch)" test "$(family_of $'ID=manjaro\nID_LIKE=arch')" = arch
@@ -177,6 +183,43 @@ XDG_TEST_ENV="AQTRUNCAT_OS_RELEASE=$work/os-release" capture --dry-run
 check "pretty name is reported" grep -qF "  distribution      = Gentoo Linux (family: unknown)" <<< "$out"
 XDG_TEST_ENV="AQTRUNCAT_OS_RELEASE=$work/missing" capture --dry-run
 check "missing os-release is unknown" grep -qF "(family: unknown)" <<< "$out"
+
+# KDE Linux: immutable, no package manager, only --local can work.
+check "KDE Linux" test "$(family_of 'ID=kde-linux')" = kde-linux
+printf 'ID=kde-linux\nPRETTY_NAME="KDE Linux"\n' > "$work/os-release"
+kde_linux() { XDG_TEST_ENV="AQTRUNCAT_OS_RELEASE=$work/os-release" capture "$@"; }
+kde_linux
+check "KDE Linux: system-wide install fails" test "$rc" -eq 1
+check "KDE Linux: the reason is given" grep -qF "/usr is read-only" <<< "$out"
+check "KDE Linux: --local is suggested" grep -qF "./install.sh --local" <<< "$out"
+check "KDE Linux: stops before building" lacks "Configuring and building" "$out"
+check "KDE Linux: no build directory is created" test ! -e "$work/home/.cache/aqtruncat"
+kde_linux --dry-run
+check "KDE Linux: --dry-run reports it too" test "$rc" -eq 1
+kde_linux --dry-run --local
+check "KDE Linux: --local is accepted" test "$rc" -eq 0
+kde_linux --dry-run --prefix="$work/prefix"
+check "KDE Linux: a writable prefix is accepted" test "$rc" -eq 0
+kde_linux --dry-run --local --plasmoid
+check "KDE Linux: no package command" lacks "sudo pacman" "$out"
+check "KDE Linux: packages belong to the image" grep -qF "has no package manager" <<< "$out"
+
+# Any other read-only file system (fake findmnt).
+mkdir -p "$work/robin"
+printf '#!/bin/sh\necho rw,relatime\necho ro,relatime\n' > "$work/robin/findmnt"
+chmod +x "$work/robin/findmnt"
+printf 'ID=gentoo\n' > "$work/os-release"
+read_only_plan() {
+    out=$(env -i PATH="$work/robin:$work/fakebin:/usr/bin:/bin" HOME="$work/home" TMPDIR="$work" LANG=C.UTF-8 \
+        AQTRUNCAT_OS_RELEASE="$work/os-release" AQTRUNCAT_QML_DIRS="$work/qml-none" \
+        AQTRUNCAT_GNOME_SHELL="$work/no-gnome-shell" AQTRUNCAT_CUTEFISH_TOOLKIT="$work/no-cutefish" \
+        bash "$installer" --dry-run "$@" 2>&1); rc=$?
+}
+read_only_plan --prefix=/opt/aqt
+check "read-only prefix fails" test "$rc" -eq 1
+check "read-only prefix is explained" grep -qF "is on a read-only file system" <<< "$out"
+read_only_plan --prefix=/opt/aqt -U
+check "read-only prefix: uninstall is not affected" lacks "read-only file system" "$out"
 
 # --- Plasma widget: detection and decision (F4.2) ----------------------------
 

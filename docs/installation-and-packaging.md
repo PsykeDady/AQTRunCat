@@ -118,6 +118,11 @@ degli argomenti non conta. Fallimenti → exit 1.
    compilatore C++, `ninja` o `make`, Qt ≥ 6.5 (`qtpaths6`/`qmake6`),
    libarchive (`pkg-config`). Se manca qualcosa stampa il comando esatto per la
    famiglia rilevata ed esce; **non installa pacchetti**.
+   > Nota (2027-01-02): KDE Linux (`ID=kde-linux`, anche con Tokamak) è una
+   > famiglia a sé, senza comandi per i pacchetti. È immutabile: un prefix
+   > sotto `/usr`, come qualunque prefix su un file system in sola lettura
+   > (`findmnt`), viene rifiutato prima della build (exit 1, anche con
+   > `--dry-run`) suggerendo `--local`.
 2. Build Release senza test in una directory temporanea (`mktemp`, rimossa
    all'uscita), con Ninja se disponibile.
    > Nota (2026-10-20): la build ora avviene, sempre da zero, in

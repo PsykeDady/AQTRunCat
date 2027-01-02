@@ -13,6 +13,7 @@
 #include <QHideEvent>
 #include <QShowEvent>
 #include <QStyle>
+#include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QFileInfo>
@@ -125,6 +126,7 @@ DashboardWindow::DashboardWindow(std::string homePath, QWidget *parent)
     m_layout->setContentsMargins(16, 14, 16, 14);
     m_layout->setSpacing(8);
     m_scroll->setWidget(contents);
+    contents->installEventFilter(this); // fitWidthToContents()
     outer->addWidget(m_scroll);
 
     auto *title = label(QStringLiteral("AQTRunCat"), this, "dashboardTitle");
@@ -1115,8 +1117,22 @@ void DashboardWindow::makeRefreshTarget(QLabel *icon, const aqtruncat::custommet
     icon->installEventFilter(this);
 }
 
+// As in SettingsWindow: what the contents need depends on the fonts and the
+// style of the desktop. Bounded, because Custom Metrics can have texts of any
+// length: beyond the limit the page scrolls horizontally.
+void DashboardWindow::fitWidthToContents()
+{
+    constexpr int Smallest = 340;
+    constexpr int Largest = 640;
+    const int needed = m_scroll->widget()->minimumSizeHint().width() + m_scroll->verticalScrollBar()->sizeHint().width();
+    const int available = screen() ? screen()->availableGeometry().width() : Largest;
+    setMinimumWidth(std::min(std::clamp(needed, Smallest, Largest), available));
+}
+
 bool DashboardWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::LayoutRequest && watched == m_scroll->widget())
+        fitWidthToContents();
     if (event->type() == QEvent::MouseButtonRelease) {
         auto *icon = qobject_cast<QLabel *>(watched);
         const auto *mouse = static_cast<QMouseEvent *>(event);
@@ -1157,6 +1173,7 @@ void DashboardWindow::showEvent(QShowEvent *event)
     QWidget::showEvent(event);
     if (m_customDirty)
         rebuildCustomMetrics();
+    fitWidthToContents();
     if (!m_shownOnce) {
         m_scroll->verticalScrollBar()->setValue(0);
         m_shownOnce = true;

@@ -1,7 +1,7 @@
 # Build: packaging/make-source-tarball.sh ~/rpmbuild/SOURCES
 #        rpmbuild -ba packaging/rpm/aqtruncat.spec
 Name:           aqtruncat
-Version:        3.0.1
+Version:        3.1.0
 Release:        1%{?dist}
 Summary:        A Cute Run Cat for Linux
 
@@ -76,6 +76,12 @@ export QT_QPA_PLATFORM=offscreen
 %{_docdir}/%{name}/
 
 %changelog
+* Sat Jan 02 2027 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.1.0-1
+- KDE Linux, also with Tokamak: the installer recognises the immutable
+  system and asks for --local before building, as for any prefix on a
+  read-only file system.
+- Dashboard: open as wide as the contents need, without cutting the values.
+
 * Thu Dec 31 2026 AQTRunCat maintainers <maintainers@aqtruncat.invalid> - 3.0.1-1
 - Sinty desktop: the monochrome tray runner follows the panel's text
   colour.

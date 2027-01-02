@@ -1,10 +1,13 @@
-# MEMORY.md — AQTRunCat maintainer notes (3.0.1)
+# MEMORY.md — AQTRunCat maintainer notes (3.1.0)
 
 > Audience: an AI agent or developer maintaining AQTRunCat without access to
 > earlier conversations. Precedence when sources disagree: **actual
 > code/tests > this file (frozen decisions §5) > docs/ > commit messages**.
 >
-> **State (2026-12-31): 3.0.1 opened** on `feature/3/0/1`, Sinty OS
+> **State (2027-01-02): version moved to 3.1.0** on
+> `feature/3/1/0` (created by the user from 842d497): KDE Linux /
+> Tokamak installer support and the Dashboard width (§11). Before it:
+> **(2026-12-31) 3.0.1 opened** on `feature/3/0/1`, Sinty OS
 > support: recolourable tray runner (`src/app/symbolictrayicons.*`,
 > docs/desktop-compatibility.md §6.2), confirmed by the user in the Sinty VM
 > (screenshots `docs/images/sinty_*.png`). Packages, experimental
@@ -69,7 +72,14 @@
 >   limits and expected test failures: §9 and §11 "ArchDroid". Development
 >   continues on the main PC.
 >
-> Last verified (3.0.0, 2026-12-29): see §9.
+> - Third machine (2027-01-02): Tokamak OS = KDE Linux (immutable, no
+>   pacman) + the Tokamak sysext; repo at `~/Sviluppo/AQTRunCat`. Facts,
+>   install paths and the OPEN compatibility work: §11 "Tokamak OS / KDE
+>   Linux"; test results: §9. Only 3.7 GiB RAM and 4 cores: a full build
+>   with tests takes over 10 min, run it in the background.
+>
+> Last verified (3.0.0, 2026-12-29; branch `feature/3/0/2` on Tokamak OS,
+> 2027-01-02): see §9.
 
 ---
 
@@ -978,6 +988,32 @@ screenshots; mutter-devkit is not needed. One headless shell at a time (3.7
 GiB RAM). In `test_install.sh` every installer call sets
 `AQTRUNCAT_GNOME_SHELL`, or the machine's own GNOME would change the results.
 
+3.1.0 on Tokamak OS (2027-01-02, same host as the next records): incremental
+Release build; CTest **63/63** with `-j4` in 124 s, with the
+`QT_LOGGING_RULES` below.
+
+3.0.1 on Tokamak OS (2027-01-02, branch `feature/3/0/2` at 842d497, same host
+as the next record): incremental Release build of that record's build tree, 0
+warnings in what was rebuilt; CTest **61/63** (`installer` on its own, 79 s;
+the other 62 with `-j3`, 56 s). The same two tests fail for the same reason,
+`commandmetricsservice` and `plasmoidpackage`; both pass with the
+`QT_LOGGING_RULES` below. Not covered here: the Cutefish item is not built (no
+cutefish-toolkit) and `gnomeclient`/`gnomeshell` are not registered (no gjs);
+`cutefishbar` and `gnomeextension` pass. Rerun single tests with `ctest -R
+NAME`: `--rerun-failed` picked the wrong test after two runs in one tree.
+
+2.3.5 on Tokamak OS (2027-01-02, GCC 16, Qt 6.12.1, CMake 4.5.2, Plasma
+6.8.80 Wayland): unmodified sources (73169d1) build on the host, fresh Ninja
+Release build in the scratchpad (warnings not reviewed). CTest **59/61** with
+`-j8` in 102 s (`installer` passed, 73 s). The two failures are test
+assumptions, not app defects:
+- `commandmetricsservice` (`statusTransitionsAndRecovery`) expects the
+  `qCInfo` line "recovered"; `plasmoidpackage` (`loadsInPlasma`, 3 rows)
+  expects plasmoidviewer's `print("New Containment")`. KDE Linux ships
+  `/etc/xdg/QtProject/qtlogging.ini` with `*.debug=false`, `*.info=false`.
+- Both pass with `QT_LOGGING_RULES='aqtruncat.*=true;qml.debug=true;js.debug=true;qml.info=true;default.debug=true;default.info=true'`.
+  Not fixed yet: set the rules in the tests (§11).
+
 2.3.5, with the 2.3.3 closure (2026-12-29, main PC: Fedora 45 GNOME Shell 51
 Wayland, GCC 16.2.1, Qt 6.12.1): fresh Ninja Release build in the scratchpad,
 0 warnings; CTest **58/58** passed (57 with `-j4` in 31 s, `installer` 50 s).
@@ -1390,6 +1426,63 @@ SIGTERM handler (`SigCgt` bit 15). Never clean leftovers with `pkill -f`
   emulated one (1001); the owner of `/proc/PID` is translated (1001).
   `install.sh` handles it since 2026-12-27 (`emulated_uids`), so it closes
   running instances and detects plasmashell here too.
+
+### Tokamak OS / KDE Linux (studied 2027-01-02; installer done, rest open)
+
+Work branch: `feature/3/0/2` (842d497, 3.0.1; then 3.1.0), not
+`main`. First studied on `main` (2.3.5), then rechecked on this branch:
+`src/metrics`, `src/dependencies` and `updatesservice.cpp` are identical.
+
+Platform facts (verified on the machine):
+- `/etc/os-release`: `ID=kde-linux`, **no `ID_LIKE`**, `VARIANT_ID=testing`,
+  `VERSION_ID` = image timestamp. KDE Linux is built from Arch packages but
+  has no pacman; it is not KDE neon (Ubuntu). Do not map it to `arch`: every
+  `sudo pacman -S` hint would be wrong.
+- Tokamak is a systemd-sysext over `/usr` and `/opt`, with its own Plasma in
+  `/opt/tokamak` (first in PATH and XDG_DATA_DIRS; `plasmoidviewer` and
+  `kpackagetool6` come from there). os-release does not mention it;
+  `/etc/sysupdate.tokamak.component` exists.
+- `/usr` is read-only and **`/usr/local` does not exist and cannot be
+  created**, so the installer's default prefix is unusable. KDE Linux uses
+  `/opt/local` instead (`/etc/profile.d/99-local-precedence.sh` puts it in
+  PATH and XDG_DATA_DIRS), but Tokamak's overlay makes `/opt` read-only.
+  `/etc`, `/var` and the home are writable.
+- The host has the whole toolchain (gcc, cmake, ninja, Qt6 and KF6
+  development files, libarchive): no distrobox needed. The app should run on
+  the host (tray, session bus, plasmoid, host metrics).
+- Updates: `updatectl check` works without root and covers the host image and
+  `component:tokamak`. With none pending: "No updates available.", exit 0.
+  Output and exit code with updates pending NOT observed. Flatpak is present.
+
+Current behaviour: `./install.sh --local --dry-run` is fine (family
+`kde-linux`, Plasma detected, GNOME extension and Cutefish item left out, no
+privileges). Since 2027-01-02 `install.sh` has its own `kde-linux` family (no
+package commands) and `check_prefix_possible` refuses, before building and also
+with `--dry-run`, a prefix under `/usr` there and any prefix on a read-only
+file system (`findmnt`), suggesting `--local`. The user's real `--local`
+install works (2027-01-02): tray, tooltip, Dashboard, widget in the panel and
+on the desktop (screenshots `docs/images/tokamak/`,
+docs/desktop-compatibility.md §1.1). The Qt Dashboard opened
+narrower than its content; fixed with `DashboardWindow::fitWidthToContents()`
+(as in SettingsWindow, capped at 640 px; test `opensAsWideAsItsContents`), the
+real session still to be rechecked. The package-updates metric was not tried here.
+
+`--local` is the recommended route. The experimental AppImage (3.0.1, meant
+for Sinty OS) is not a substitute here: it cannot register the plasmoid, uses
+Debian's Qt, and autostart/integrations record the temporary mount path. It
+was not tried on this machine.
+
+Open work (2–4 proposed to the user, not yet approved):
+1. DONE (2027-01-02, asked by the user): `install.sh` recognises `kde-linux`,
+   see above; `test_install.sh` no longer reads the host's os-release/mounts.
+2. Updates metric: an `updatectl` source (`src/metrics/packageupdates.*`,
+   `src/app/updatesservice.cpp`). It counts images/components, not packages:
+   how to show that is a user-visible choice (§0 stop conditions).
+3. `src/dependencies/dependencyadvisor.cpp`: no pacman/apt/dnf suggestions on
+   kde-linux; Flatpak or "part of the system image" instead.
+4. Tests: set `QT_LOGGING_RULES` so they do not depend on the distribution.
+Side effect to know: AQTRunCat's own info messages are hidden here by the
+same qtlogging.ini.
 
 ## 12. Deferred decisions
 

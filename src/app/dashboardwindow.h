@@ -56,6 +56,7 @@ private:
         QProgressBar *bar = nullptr;
     };
 
+    void fitWidthToContents();
     static QWidget *sectionHeader(const QString &title, QWidget *parent);
     static void setProgress(QProgressBar *bar, const std::optional<double> &percent,
                             const QString &unavailable = QStringLiteral("N/A"));

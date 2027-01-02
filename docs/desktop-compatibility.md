@@ -11,6 +11,9 @@
 > Ubuntu con GNOME, senza schermata. Corretta la
 > compilazione con Qt 6.8 (Debian 13), rotta da `Q_STATIC_LOGGING_CATEGORY`
 > (Qt 6.9).
+>
+> **KDE Linux con Tokamak (2027-01-02):** prova dell'utente nella sessione
+> Plasma 6.8.80 Wayland, installazione `./install.sh --local`; schermate in §1.1.
 
 Report di compatibilità, robustezza e prestazioni dell'implementazione Qt/Linux
 generica (QSystemTrayIcon → StatusNotifierItem, finestre Qt Widgets). M8 non
@@ -22,6 +25,30 @@ LIMITATION**, **NOT TESTED**, **NOT APPLICABLE**, **FAIL**. Un NOT TESTED non
 è mai promosso a PASS per inferenza.
 
 ## 1. Ambienti
+
+### 1.1 KDE Linux con Tokamak (2027-01-02, aggiunta successiva)
+
+| Applicazione tray (Qt) | |
+|---|---|
+| Tooltip sul runner: CPU, RAM e swap | ![Tooltip della tray](images/tokamak/tokamak_popup_qt6_overview.png) |
+| Dashboard (allargata a mano) | ![Dashboard Qt](images/tokamak/tokamak_dashboard_qt6.png) |
+
+**Corretto [OSS]:** qui la Dashboard si apriva a 380 px, meno del contenuto: i
+valori a destra erano tagliati e compariva la barra di scorrimento orizzontale.
+Ora, come le Impostazioni (corrette per GNOME), la larghezza minima segue il
+contenuto (`DashboardWindow::fitWidthToContents()`), fino a 640 px; oltre, per
+esempio con Custom Metrics dai testi molto lunghi, si scorre in orizzontale.
+Verificato con il test automatico (Fusion e Breeze); non ancora riprovato nella
+sessione reale.
+
+| Widget Plasma | |
+|---|---|
+| Aggiunta da «Aggiungi o gestisci oggetti» | ![Elenco degli oggetti](images/tokamak/tokamak_plasma_widget_add.png) |
+| Nel pannello, chiuso | ![Widget nel pannello](images/tokamak/tokamak_plasma_widget_close.png) |
+| Nel pannello, aperto | ![Popup del widget](images/tokamak/tokamak_plasma_widget_open.png) |
+| Sul desktop (e nel pannello) | ![Widget sul desktop](images/tokamak/tokamak_plasma_widget_on_desktop.png) |
+
+### 1.2 Ambienti di M8
 
 | Ambiente | Versioni | Come |
 |---|---|---|

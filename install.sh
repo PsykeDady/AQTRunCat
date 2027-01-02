@@ -195,6 +195,8 @@ Requirements (build): CMake >= 3.21, a C++20 compiler, Qt >= 6.5 (Widgets),
 libarchive >= 3.0. The installer detects Arch, Fedora and Debian/Ubuntu (and
 derivatives through /etc/os-release ID_LIKE) and prints the exact package
 command when something is missing; it never installs packages itself.
+KDE Linux (also with Tokamak) is immutable: /usr is read-only, so only --local
+works there; without it the installer says so and stops before building.
 Ubuntu 24.04 LTS ships Qt 6.4 and is not supported.
 
 Examples:
@@ -358,7 +360,9 @@ read_os_release() {
     done < "$os_release"
 }
 
-# arch | fedora | debian | unknown, from ID first, then ID_LIKE.
+# arch | fedora | debian | kde-linux | unknown, from ID first, then ID_LIKE.
+# KDE Linux is built from Arch packages but is an immutable image without
+# pacman: it must never get Arch's package commands.
 distro_family() {
     local token
     # shellcheck disable=SC2086 # ID_LIKE is a space-separated list
@@ -367,6 +371,7 @@ distro_family() {
             arch) echo arch; return ;;
             fedora | rhel | centos) echo fedora; return ;;
             debian | ubuntu) echo debian; return ;;
+            kde-linux) echo kde-linux; return ;;
         esac
     done
     echo unknown
@@ -375,11 +380,24 @@ distro_family() {
 read_os_release
 family=$(distro_family)
 
+readonly KDE_LINUX_PACKAGES_HINT="KDE Linux has no package manager: these components are part of the system image. Update the system, restart and try again."
+
+# suggest_packages TEXT: TEXT is a package command, or advice where there is none.
+suggest_packages() {
+    if [[ $family == kde-linux ]]; then
+        say "Detected: $os_name (family: $family)."
+    else
+        say "Detected: $os_name (family: $family). Install them with:"
+    fi
+    say "  $1"
+}
+
 deps_command() {
     case $family in
         arch) echo "sudo pacman -S --needed cmake ninja gcc qt6-base qt6-wayland libarchive" ;;
         fedora) echo "sudo dnf install cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtwayland libarchive-devel" ;;
         debian) echo "sudo apt install cmake ninja-build g++ qt6-base-dev qt6-wayland libarchive-dev libgl-dev" ;;
+        kde-linux) echo "$KDE_LINUX_PACKAGES_HINT" ;;
         *) echo "install CMake >= 3.21, a C++20 compiler, Qt >= 6.5 development files (Widgets) and libarchive >= 3.0 development files with your package manager" ;;
     esac
 }
@@ -444,6 +462,31 @@ writable() {
     local p=$1
     while [[ ! -e $p ]]; do p=$(dirname -- "$p"); done
     [[ -w $p ]]
+}
+
+# The nearest existing ancestor of a path is on a read-only file system: not
+# even root can write there (immutable systems). Unknown counts as writable.
+on_read_only_fs() {
+    local p=$1 options
+    while [[ ! -e $p ]]; do p=$(dirname -- "$p"); done
+    command -v findmnt > /dev/null || return 1
+    # Stacked mounts (system extensions) give one line each, the visible one last.
+    options=$(findmnt -n -o OPTIONS -T "$(readlink -f -- "$p")" 2> /dev/null | tail -n 1) || return 1
+    [[ ,$options, == *,ro,* ]]
+}
+
+# A system-wide installation that cannot succeed stops before building.
+check_prefix_possible() {
+    [[ $scope == system ]] || return 0
+    if [[ $family == kde-linux && $prefix/ == /usr/* ]]; then
+        die "$os_name is an immutable system: /usr is read-only, so AQTRunCat cannot be installed in $prefix. Nothing was built or changed. Install it for your user, without root: ./install.sh --local"
+    fi
+    local dir
+    for dir in "$bindir" "$datadir"; do
+        if on_read_only_fs "$dir"; then
+            die "$dir is on a read-only file system: AQTRunCat cannot be installed in $prefix. Nothing was built or changed. Install it for your user, without root: ./install.sh --local"
+        fi
+    done
 }
 
 SUDO=()
@@ -834,6 +877,7 @@ plasma_deps_command() {
         arch) echo "sudo pacman -S --needed plasma-workspace libplasma kirigami kcmutils qt6-declarative" ;;
         fedora) echo "sudo dnf install plasma-workspace libplasma kf6-kirigami kf6-kcmutils qt6-qtdeclarative" ;;
         debian) echo "sudo apt install plasma-workspace libplasma6 qml6-module-org-kde-kirigami qml6-module-org-kde-kcmutils qml6-module-qtquick-dialogs" ;;
+        kde-linux) echo "$KDE_LINUX_PACKAGES_HINT" ;;
         *) echo "install KDE Plasma 6 (plasma-workspace) with its QML modules (Kirigami, KCMUtils) and Qt 6 Quick Dialogs" ;;
     esac
 }
@@ -1052,8 +1096,7 @@ check_build_dependencies() {
         local joined
         joined=$(printf '%s, ' "${missing[@]}")
         say "Missing build requirements: ${joined%, }"
-        say "Detected: $os_name (family: $family). Install them with:"
-        say "  $(deps_command)"
+        suggest_packages "$(deps_command)"
         die "missing build requirements"
     fi
 }
@@ -1534,10 +1577,11 @@ if [[ $install_cutefish == missing ]]; then
     die "--cutefish: cutefish-toolkit not found (it comes with the Cutefish desktop); run without --cutefish to install AQTRunCat without the menu bar item"
 fi
 if [[ $install_plasmoid == missing ]]; then
-    say "The Plasma widget needs the Qt 6 QML modules of KDE Plasma 6. Detected: $os_name (family: $family). Install them with:"
-    say "  $(plasma_deps_command)"
+    say "The Plasma widget needs the Qt 6 QML modules of KDE Plasma 6."
+    suggest_packages "$(plasma_deps_command)"
     die "--plasmoid: KDE Plasma 6 is not available (missing ${plasmoid_reason##*missing: }); run without --plasmoid to install AQTRunCat without the widget"
 fi
+[[ $action != install ]] || check_prefix_possible
 if ((dry_run)); then
     if [[ $action == uninstall && -f $manifest ]]; then
         check_manifest
